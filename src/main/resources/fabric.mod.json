@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "dabois_link",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "name": "DABOIS Link",
   "description": "Private Minecraft connections with one-time pairing codes.",
   "license": "MIT",

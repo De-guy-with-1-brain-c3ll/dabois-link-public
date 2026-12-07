@@ -17,7 +17,7 @@ Each host generates their own invite. Keep server certificates, pairing files, a
 
 DABOIS Link checks this repository’s releases when Minecraft or the server starts. In Minecraft, select **Multiplayer → Mod updates** to install the Fabric update. Paired administrators can stage the matching server update under **Server Admin → Updates**. It replaces the DABOIS Link JAR after Minecraft or the server exits. Restart the relevant process when prompted. The installed invite and saved pairing are reused.
 
-The updater verifies the published GitHub asset digest and the Minecraft version before it stages a replacement. Preview releases are labeled before installation. Installing a server update requires the Paper plugin in `plugins/dabois-link-paper.jar` or the dedicated Fabric mod in `mods/dabois-link.jar`. Paper, Java, the launcher, and the VPN client have their own update paths.
+The updater verifies the published GitHub asset digest and the Minecraft version before it stages a replacement. If the GitHub API is rate-limited, it uses the public release feed and the release’s `SHA256SUMS.txt` asset. Installing a server update requires the Paper plugin in `plugins/dabois-link-paper.jar` or the dedicated Fabric mod in `mods/dabois-link.jar`. Paper, Java, the launcher, and the VPN client have their own update paths.
 
 ## Manual Fabric host setup
 

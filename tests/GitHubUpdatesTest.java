@@ -21,6 +21,13 @@ public final class GitHubUpdatesTest {
         check(client != null && client.version().equals("0.7.2"), "Wrong Fabric release selected");
         check(server != null && server.version().equals("0.8.0"), "Wrong Paper release selected");
         check(GitHubUpdates.select(releases, "0.8.0", GitHubUpdates.Kind.FABRIC) == null, "Downgrade accepted");
+        String tags = PREFIX.replace("/download/", "/tag/");
+        String feed = "<feed><entry><link href=\"" + tags + "v0.7.10\"/></entry><entry><link href=\""
+                + tags + "v0.7.2\"/></entry><entry><link href=\"https://other.example/releases/tag/v9.9.9\"/></entry></feed>";
+        check(GitHubUpdates.releaseTags(feed, "0.7.0").equals(java.util.List.of("v0.7.10", "v0.7.2")),
+                "The public release feed accepted a wrong repository or ordered tags incorrectly");
+        check("a".repeat(64).equals(GitHubUpdates.assetDigest("a".repeat(64) + "  dabois-link.jar\n"
+                + "b".repeat(64) + "  dabois-link-paper.jar", GitHubUpdates.Kind.FABRIC)), "Wrong fallback checksum selected");
 
         Path temp = Files.createTempDirectory(Path.of("."), "github-update-test-");
         Path installed = temp.resolve("installed.jar");
