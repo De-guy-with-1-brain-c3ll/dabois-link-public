@@ -17,6 +17,14 @@ public final class LinkTest {
         try (ServerSocket upstream = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
              Host host = new Host(HostSetup.DIRECTORY, "127.0.0.1", upstream.getLocalPort(),
                      name -> name.equalsIgnoreCase("Operator"))) {
+            try (Socket socket = Guest.tls(invite)) {
+                socket.getOutputStream().write("DAB013".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                check(socket.getInputStream().read() == Link.DAB013_ACK, "DAB013 was not acknowledged");
+            }
+            try (Socket socket = Guest.tls(invite)) {
+                socket.getOutputStream().write("DAB014".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                check(socket.getInputStream().read() == -1, "An unknown protocol was accepted");
+            }
             String code = host.invitations.rotate();
             String token = Link.secret();
             String other = Link.secret();
@@ -50,7 +58,7 @@ public final class LinkTest {
             host.revoke("Operator");
             rejects(() -> play(invite, token).close());
         }
-        System.out.println("PASS: shared code, operator approval, rotation, TLS pin, login identity and revocation.");
+        System.out.println("PASS: DAB013 negotiation, legacy playback, pairing, TLS pin, login identity and revocation.");
     }
 
     private static void realServer(String[] args) throws Exception {

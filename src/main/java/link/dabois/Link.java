@@ -10,6 +10,9 @@ import javax.net.ssl.*;
 
 final class Link {
     static final int MAGIC = 0x44414232;
+    static final int DAB013_PREFIX = 0x44414230;
+    static final int DAB013_SUFFIX = 0x3133;
+    static final int DAB013_ACK = 0x13;
     static final int PAIR = 1;
     static final int PLAY = 2;
     static final int ADMIN = 3;

@@ -15,11 +15,9 @@ final class AdminClient {
             throw new IOException("Pair this device before opening Server Admin.");
         }
         String token = Link.read(pairing).getProperty("token", "");
-        try (var socket = Guest.tls(invite)) {
+        try (var socket = Guest.channel(invite, Link.ADMIN)) {
             var out = new DataOutputStream(socket.getOutputStream());
             var in = new DataInputStream(socket.getInputStream());
-            out.writeInt(Link.MAGIC);
-            out.writeByte(Link.ADMIN);
             out.writeUTF(token);
             out.writeUTF(payload.toString());
             if (!in.readBoolean()) {

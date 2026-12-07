@@ -69,10 +69,8 @@ final class Guest {
     }
 
     static void request(Invite invite, String name, String code, String token) throws IOException {
-        try (Socket socket = tls(invite)) {
+        try (Socket socket = channel(invite, Link.PAIR)) {
             DataOutputStream out = new DataOutputStream(socket.getOutputStream());
-            out.writeInt(Link.MAGIC);
-            out.writeByte(Link.PAIR);
             out.writeUTF(name);
             out.writeUTF(code);
             out.writeUTF(token);
@@ -119,11 +117,9 @@ final class Guest {
                     Socket local = listener.accept();
                     if (capacity.tryAcquire()) {
                         Thread.startVirtualThread(() -> {
-                            try (local; Socket remote = tls(invite)) {
+                            try (local; Socket remote = channel(invite, Link.PLAY)) {
                                 local.setTcpNoDelay(true);
                                 DataOutputStream out = new DataOutputStream(remote.getOutputStream());
-                                out.writeInt(Link.MAGIC);
-                                out.writeByte(Link.PLAY);
                                 out.writeUTF(token);
                                 if (new DataInputStream(remote.getInputStream()).readBoolean()) {
                                     Link.bridge(local, remote);
@@ -151,6 +147,32 @@ final class Guest {
             }
         }
         return new Session(listener, voice);
+    }
+
+    static SSLSocket channel(Invite invite, int operation) throws IOException {
+        SSLSocket socket = tls(invite);
+        boolean negotiated = false;
+        try {
+            var out = new DataOutputStream(socket.getOutputStream());
+            out.writeInt(Link.DAB013_PREFIX);
+            out.writeShort(Link.DAB013_SUFFIX);
+            out.flush();
+            negotiated = socket.getInputStream().read() == Link.DAB013_ACK;
+        } catch (IOException ignored) {
+            // Older servers close the connection when they see an unfamiliar preamble.
+        } finally {
+            if (!negotiated) Link.close(socket);
+        }
+        if (!negotiated) socket = tls(invite);
+        try {
+            var out = new DataOutputStream(socket.getOutputStream());
+            if (!negotiated) out.writeInt(Link.MAGIC);
+            out.writeByte(operation);
+            return socket;
+        } catch (IOException e) {
+            Link.close(socket);
+            throw e;
+        }
     }
 
     static SSLSocket tls(Invite invite) throws IOException {

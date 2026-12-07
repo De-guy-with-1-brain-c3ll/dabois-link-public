@@ -71,12 +71,10 @@ final class VoiceTunnel {
         }
 
         private Socket connect(SocketAddress voiceClient) throws IOException {
-            Socket connected = Guest.tls(invite);
+            Socket connected = Guest.channel(invite, Link.VOICE);
             try {
                 var out = new DataOutputStream(connected.getOutputStream());
                 var in = new DataInputStream(connected.getInputStream());
-                out.writeInt(Link.MAGIC);
-                out.writeByte(Link.VOICE);
                 out.writeUTF(token);
                 if (!in.readBoolean() || listener.isClosed()) {
                     throw new IOException("Voice channel unavailable.");

@@ -38,6 +38,7 @@ public final class ServerCommands {
             host = new Host(config, address.isBlank() ? "127.0.0.1" : address, server.getPort(),
                     name -> offline && operator(directory.resolve("ops.json"), name), server, setDifficulty);
             System.out.println("DABOIS Link listening on TCP " + host.port());
+            System.out.println("DABOIS Link protocols: DAB013 and DAB2 (legacy)");
             System.out.println("DABOIS admin pairing code (one use, 15 minutes): " + host.invitations.administratorCode());
             System.out.println("DABOIS player pairing code: " + host.invitations.code());
         } catch (Exception e) {

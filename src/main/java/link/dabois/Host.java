@@ -100,7 +100,12 @@ final class Host implements Closeable {
             incoming.setSoTimeout(Link.TIMEOUT);
             DataInputStream in = new DataInputStream(incoming.getInputStream());
             DataOutputStream out = new DataOutputStream(incoming.getOutputStream());
-            if (in.readInt() != Link.MAGIC) {
+            int protocol = in.readInt();
+            if (protocol == Link.DAB013_PREFIX) {
+                if (in.readUnsignedShort() != Link.DAB013_SUFFIX) return;
+                out.writeByte(Link.DAB013_ACK);
+                out.flush();
+            } else if (protocol != Link.MAGIC) {
                 return;
             }
             switch (in.readUnsignedByte()) {

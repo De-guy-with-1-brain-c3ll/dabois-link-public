@@ -19,6 +19,10 @@ DABOIS Link checks this repository’s releases when Minecraft or the server sta
 
 The updater verifies the published GitHub asset digest and the Minecraft version before it stages a replacement. If the GitHub API is rate-limited, it uses the public release feed and the release’s `SHA256SUMS.txt` asset. Installing a server update requires the Paper plugin in `plugins/dabois-link-paper.jar` or the dedicated Fabric mod in `mods/dabois-link.jar`. Paper, Java, the launcher, and the VPN client have their own update paths.
 
+## DAB013 protocol
+
+DAB013 is the connection protocol used by current DABOIS Link clients. It negotiates a six-byte preamble over pinned TLS before sending pairing, gameplay, voice, or administrator messages. The same listener also accepts the original DAB2 preamble and requests. Existing invites and device pairings work with both. Current clients can use DAB2 on older servers.
+
 ## Manual Fabric host setup
 
 1. Install Fabric Loader 0.20.1 or newer for Minecraft 26.3 on the dedicated server. Put `dabois-link.jar` in its `mods` directory. Use the server directory as the working directory for the following command.
