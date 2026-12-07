@@ -30,6 +30,7 @@ final class AdminGateway {
     private final Path applyFile;
     private final Invitations invitations;
     private final Consumer<Difficulty> setDifficulty;
+    private final GitHubUpdates updates;
 
     AdminGateway(DedicatedServer server, Path config, Invitations invitations, Consumer<Difficulty> setDifficulty) {
         this.server = server;
@@ -37,6 +38,11 @@ final class AdminGateway {
         this.invitations = invitations;
         this.setDifficulty = setDifficulty;
         directory = server.getServerDirectory();
+        boolean paper = Files.isRegularFile(directory.resolve("paper.jar"));
+        updates = new GitHubUpdates(directory.resolve(paper ? "plugins/dabois-link-paper.jar" : "mods/dabois-link.jar")
+                .toAbsolutePath(), config.resolve("updates").toAbsolutePath(),
+                paper ? GitHubUpdates.Kind.PAPER : GitHubUpdates.Kind.FABRIC, "the server");
+        updates.check(false);
         stagedFile = config.resolve("staged.properties");
         applyFile = config.resolve("apply-request.properties");
     }
@@ -95,6 +101,9 @@ final class AdminGateway {
             case "pairing-codes" -> {
                 return Map.of("playerCode", invitations.code(), "adminCode", invitations.administratorCode());
             }
+            case "update-status" -> { return updates.state(); }
+            case "update-check" -> { return updates.check(true); }
+            case "update-install" -> { return updates.stage(); }
             case "difficulty" -> {
                 Difficulty difficulty = Difficulty.byName(field(request, "difficulty"));
                 if (difficulty == null) {

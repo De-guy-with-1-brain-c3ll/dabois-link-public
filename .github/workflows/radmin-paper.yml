@@ -26,14 +26,18 @@ jobs:
           Invoke-WebRequest "https://fill-data.papermc.io/v1/objects/$sha/paper-26.3-273.jar" -OutFile build/paper.jar
           if ((Get-FileHash build/paper.jar).Hash -ine $sha) { throw 'Paper checksum mismatch.' }
           ./build.ps1 -PaperJar build/paper.jar
-      - name: Verify administrator code isolation
+      - name: Verify administrator code isolation and release updates
         shell: pwsh
         run: |
           $jar = (Resolve-Path build/dabois-link.jar).Path
-          javac -cp $jar -d build/test-classes tests/PairingCodesTest.java
+          $gson = Get-ChildItem build/deps -Filter '*gson-*.jar' | Select-Object -First 1 -ExpandProperty FullName
+          if (!$gson) { throw 'Gson was not found.' }
+          javac -cp "$jar;$gson" -d build/test-classes tests/PairingCodesTest.java tests/GitHubUpdatesTest.java
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Set-Location build
-          java -cp "test-classes;$jar" link.dabois.PairingCodesTest
+          java -cp "test-classes;$jar;$gson" link.dabois.PairingCodesTest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          java -cp "test-classes;$jar;$gson" link.dabois.GitHubUpdatesTest
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build the installer ZIPs
         shell: pwsh

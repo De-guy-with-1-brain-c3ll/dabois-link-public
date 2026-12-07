@@ -15,7 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class AdminScreen extends Screen {
-    private enum Tab { Players, Worlds, Mods, Settings, Codes }
+    private enum Tab { Players, Worlds, Mods, Settings, Codes, Updates }
 
     private enum Role {
         SUPER("superop", "Grant Super Operator"),
@@ -44,6 +44,8 @@ public final class AdminScreen extends Screen {
     private final Screen parent;
     private JsonObject snapshot;
     private JsonObject pairingCodes;
+    private JsonObject releases;
+    private int updateTicks;
     private Tab tab = Tab.Players;
     private String status = "Contacting the server…";
     private boolean busy, error, started, restarting;
@@ -93,6 +95,7 @@ public final class AdminScreen extends Screen {
                 case Mods -> mods(x, panel);
                 case Settings -> settings(x, panel);
                 case Codes -> codes(x, panel);
+                case Updates -> releases(x, panel);
             }
         }
         if (!started) {
@@ -107,6 +110,26 @@ public final class AdminScreen extends Screen {
         tab = selected;
         page = 0;
         rebuildWidgets();
+        if (selected == Tab.Updates) action("update-status");
+    }
+
+    private void releases(int x, int panel) {
+        boolean working = releases != null && releases.get("busy").getAsBoolean();
+        boolean restart = releases != null && releases.get("restartRequired").getAsBoolean();
+        boolean available = releases != null && releases.get("available").getAsBoolean();
+        int half = panel / 2;
+        button("Check GitHub", x, 58, half - 4, !busy && !working && !restart, () -> action("update-check"));
+        button("Stage server update", x + half, 58, half - 4, !busy && !working && available,
+                () -> action("update-install"));
+    }
+
+    @Override
+    public void tick() {
+        if (tab == Tab.Updates && !busy && releases != null && releases.get("busy").getAsBoolean()
+                && ++updateTicks >= 20) {
+            updateTicks = 0;
+            action("update-status");
+        }
     }
 
     private void codes(int x, int panel) {
@@ -337,7 +360,10 @@ public final class AdminScreen extends Screen {
     private void accept(String action, JsonObject response) {
         busy = false;
         restarting = response.has("restarting") && response.get("restarting").getAsBoolean();
-        if (action.equals("pairing-codes")) {
+        if (action.startsWith("update-")) {
+            releases = response;
+            status = string(response, "status", "No update information available.");
+        } else if (action.equals("pairing-codes")) {
             pairingCodes = response;
             status = "The admin code expires after use or 15 minutes.";
         } else if (restarting) {

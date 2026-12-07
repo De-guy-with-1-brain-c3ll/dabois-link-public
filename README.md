@@ -13,6 +13,12 @@ The Radmin packages use official Radmin VPN on Windows, the native [Radmin VPN M
 
 Each host generates their own invite. Keep server certificates, pairing files, and VPN identities private. Paper setup accepts offline HMCL profiles through device pairing. Fabric setup and the embedded ZeroTier workflow are still available for existing deployments.
 
+## Updates from GitHub
+
+DABOIS Link checks this repository’s releases when Minecraft or the server starts. In Minecraft, select **Multiplayer → Mod updates** to install the Fabric update. Paired administrators can stage the matching server update under **Server Admin → Updates**. It replaces the DABOIS Link JAR after Minecraft or the server exits. Restart the relevant process when prompted. The installed invite and saved pairing are reused.
+
+The updater verifies the published GitHub asset digest and the Minecraft version before it stages a replacement. Preview releases are labeled before installation. Installing a server update requires the Paper plugin in `plugins/dabois-link-paper.jar` or the dedicated Fabric mod in `mods/dabois-link.jar`. Paper, Java, the launcher, and the VPN client have their own update paths.
+
 ## Manual Fabric host setup
 
 1. Install Fabric Loader 0.20.1 or newer for Minecraft 26.3 on the dedicated server. Put `dabois-link.jar` in its `mods` directory. Use the server directory as the working directory for the following command.

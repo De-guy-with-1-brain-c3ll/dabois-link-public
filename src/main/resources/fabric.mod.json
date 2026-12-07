@@ -6,6 +6,9 @@
   "description": "Private Minecraft connections with one-time pairing codes.",
   "license": "MIT",
   "environment": "*",
+  "entrypoints": {
+    "client": ["link.dabois.ReleaseScreen$Startup"]
+  },
   "mixins": ["dabois-link.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
