@@ -1,6 +1,7 @@
 package link.dabois;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -17,7 +18,7 @@ public final class PairScreen extends Screen {
     private final Screen multiplayerParent;
     private EditBox code;
     private Button submit;
-    private Component status = Component.literal("Enter the four-digit code from your host.");
+    private Component status = Component.literal("Enter the player or admin code from your host.");
     private boolean busy;
     private final String deviceToken = Link.secret();
 
@@ -30,9 +31,9 @@ public final class PairScreen extends Screen {
     @Override
     protected void init() {
         String value = code == null ? "" : code.getValue();
-        code = addRenderableWidget(new EditBox(font, width / 2 - 55, height / 2 - 16,
-                110, 20, Component.literal("Pairing code")));
-        code.setMaxLength(4);
+        code = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 - 16,
+                210, 20, Component.literal("Pairing code")));
+        code.setMaxLength(24);
         code.setValue(value);
         submit = addRenderableWidget(Button.builder(Component.literal("Pair"), button -> pair())
                 .bounds(width / 2 - 105, height / 2 + 16, 100, 20).build());
@@ -43,9 +44,9 @@ public final class PairScreen extends Screen {
     }
 
     private void pair() {
-        String entered = code.getValue();
-        if (!entered.matches("[0-9]{4}")) {
-            status = Component.literal("Enter all four digits.");
+        String entered = code.getValue().strip().toLowerCase(java.util.Locale.ROOT);
+        if (!entered.matches("[0-9]{4}|[a-f0-9]{24}")) {
+            status = Component.literal("Use all four player-code digits or the full admin code.");
             return;
         }
         String name = minecraft.getUser().getName();
@@ -56,8 +57,13 @@ public final class PairScreen extends Screen {
             try {
                 Guest.Invite invite = Guest.Invite.packaged();
                 configureOverlay(invite);
-                Guest.request(invite, name, entered, deviceToken);
-                Guest.remember(invite, storage(invite), deviceToken);
+                Path saved = storage(invite);
+                String token = Files.isRegularFile(saved) ? Link.read(saved).getProperty("token") : deviceToken;
+                if (token == null || !Invitations.validToken(token)) {
+                    token = deviceToken;
+                }
+                Guest.request(invite, name, entered, token);
+                Guest.remember(invite, saved, token);
                 minecraft.execute(() -> {
                     busy = false;
                     minecraft.gui.setScreen(new JoinMultiplayerScreen(multiplayerParent));

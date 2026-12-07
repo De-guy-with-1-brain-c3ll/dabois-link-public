@@ -6,10 +6,17 @@ import java.net.*;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.jar.JarFile;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 public final class Setup {
     private static final String GAME = "26.3";
@@ -17,6 +24,19 @@ public final class Setup {
     private static final String PROFILE = "DABOIS-26.3-Fabric";
     private static final String FABRIC = "https://meta.fabricmc.net/v2/versions/";
     private static final String INVITE = "dabois-link-invite.properties";
+    private static final String PAPER_SHA256 = "2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364";
+    private static final String PAPER_URL = "https://fill-data.papermc.io/v1/objects/" + PAPER_SHA256
+            + "/paper-26.3-273.jar";
+    private static final String PAPER_VOICE_URL = "https://cdn.modrinth.com/data/9eGKb6K1/versions/3Br8wxJY/voicechat-bukkit-2.6.27.jar";
+    private static final String PAPER_VOICE_SHA512 = "9d55c64e79289da87b6c51295124477b4061f5820bd68370c1f6b82137c7ca19d5db7bc05828f12091f23c6ddf1b328b8c5018d4df85fa7c3ddacc6f8f114abe";
+    private static final String MAC_RADMIN = "https://github.com/islamyus/radmin-vpn-mac/releases/download/v0.3.3/Radmin-VPN-Mac-0.3.3-arm64.dmg";
+    private static final String MAC_RADMIN_SHA256 = "9b2769c9826f98bc0eeecd70a118f697d89f403ce372e21b1f931cc7f4b147b1";
+    private static final String LINUX_RADMIN = "https://github.com/gringoestrangeiro/openrad/releases/download/v2.4.5/openrad-v2.4.5-linux-x86_64.tar.gz";
+    private static final String LINUX_RADMIN_SHA256 = "d91a1f4ec2d3c6c41fb25dec648410343b599cabdec8a323eee2724390e3c232";
+    private static final String WINDOWS_RADMIN = "https://download.radmin-vpn.com/download/files/Radmin_VPN_2.1.4951.1.exe";
+    private static final String WINDOWS_RADMIN_SHA256 = "e16711e2e3e59f6603f51f437197215b1914a3d8316e1f633260178b959921f7";
+    private static final Path ADMIN_CONFIG = Path.of("config", "dabois-link");
+    private static final Path APPLY_REQUEST = ADMIN_CONFIG.resolve("apply-request.properties");
     private static final HttpClient HTTP = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NORMAL).build();
 
@@ -39,7 +59,7 @@ public final class Setup {
         this.server = server;
         Path home = Path.of(System.getProperty("user.home"));
         location.setText((server ? home.resolve("DABOIS Server") : defaultGame(home)).toString());
-        connection.setText(server ? "localhost" : "");
+        connection.setText(server ? (includesPaper() ? radminAddress() : "localhost") : "");
         var form = new JPanel();
         form.setBorder(BorderFactory.createEmptyBorder(20, 22, 20, 22));
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
@@ -49,11 +69,12 @@ public final class Setup {
         form.add(title);
         form.add(Box.createVerticalStrut(10));
         addText(form, server
-                ? "Create a new Minecraft 26.3 server with Fabric, DABOIS Link and voice chat."
+                ? (includesPaper() ? "Create a private Radmin server with Paper and DABOIS Link."
+                    : "Create a new Minecraft 26.3 server with Fabric, DABOIS Link and voice chat.")
                 : "Set up Minecraft 26.3 with Fabric, DABOIS Link and voice chat.");
         if (!server) {
             var existing = defaultGame(home);
-            if (!Files.isDirectory(existing.resolve("versions")) && officialProfiles(existing) == null) {
+            if (gameFolder(existing) == null) {
                 clientMode.setSelectedIndex(1);
                 location.setText(home.resolve("DABOIS Launcher").toString());
             }
@@ -64,11 +85,14 @@ public final class Setup {
                     ? home.resolve("DABOIS Launcher") : existing).toString()));
         }
         addField(form, server ? "New server folder" : "Launcher or game folder", location, () -> choose(location, true));
-        addField(form, server ? "Address players can reach" : "DABOIS invite JAR from your host",
-                connection, server ? null : () -> choose(connection, false));
+        addField(form, server ? (includesPaper() ? "Radmin address" : "Address players can reach")
+                        : "DABOIS invite JAR from your host",
+                connection, server ? (includesPaper() ? () -> connection.setText(radminAddress()) : null)
+                        : () -> choose(connection, false));
         if (server) {
             addField(form, "Public connection port", port, null);
-            addText(form, "Use localhost for a test on this computer. For remote players, enter your reachable host or relay.");
+            addText(form, includesPaper() ? "Connect to your private Radmin network first. Setup can detect its 26.x.x.x address."
+                    : "Use localhost for a test on this computer. For remote players, enter your reachable host or relay.");
             agreement.setAlignmentX(Component.LEFT_ALIGNMENT);
             form.add(agreement);
             var eula = new JButton("Read the Minecraft EULA");
@@ -78,6 +102,22 @@ public final class Setup {
         } else {
             addText(form, "Setup detects HMCL and the official Minecraft Launcher. For a fresh HMCL install, choose a new folder.");
             if (bundledInvite()) addText(form, "Your DABOIS server invite is included. Leave the invite field empty to use it.");
+        }
+        if (includesPaper()) {
+            var vpn = new JButton("Set up Radmin");
+            vpn.setAlignmentX(Component.LEFT_ALIGNMENT);
+            vpn.addActionListener(e -> installRadmin(vpn));
+            form.add(vpn);
+        }
+        if (!server) {
+            var find = new JButton("Find Minecraft on this computer");
+            find.setAlignmentX(Component.LEFT_ALIGNMENT);
+            find.addActionListener(e -> findMinecraft(find));
+            form.add(find);
+            var export = new JButton("Create an importable launcher profile");
+            export.setAlignmentX(Component.LEFT_ALIGNMENT);
+            export.addActionListener(e -> exportProfile());
+            form.add(export);
         }
         form.add(Box.createVerticalStrut(12));
         progress.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -121,7 +161,7 @@ public final class Setup {
             Path folder = Path.of(args[1]).toAbsolutePath().normalize();
             SwingUtilities.invokeLater(() -> {
                 var ui = new Setup(true);
-                if (!Files.isRegularFile(folder.resolve("fabric-server-launch.jar"))) {
+                if (!Files.isRegularFile(folder.resolve(serverJar(folder)))) {
                     ui.message("Choose a folder created by Host DABOIS.");
                     return;
                 }
@@ -140,11 +180,117 @@ public final class Setup {
     private static Path defaultGame(Path home) {
         Path mac = home.resolve("Library/Application Support/minecraft");
         String appData = System.getenv("APPDATA");
-        for (Path path : new Path[]{home.resolve("Desktop/.minecraft"), home.resolve(".minecraft"),
-                mac, appData == null ? home.resolve(".minecraft") : Path.of(appData, ".minecraft")}) {
-            if (officialProfiles(path) != null || Files.isDirectory(path.resolve("versions"))) return path;
+        boolean macOS = System.getProperty("os.name").startsWith("Mac");
+        Path standard = macOS ? mac : appData == null ? home.resolve(".minecraft") : Path.of(appData, ".minecraft");
+        var candidates = new ArrayList<Path>();
+        candidates.add(home.resolve("DABOIS Launcher/.minecraft"));
+        candidates.add(standard);
+        candidates.add(home.resolve(".minecraft"));
+        for (Path folder : new Path[]{home.resolve("Desktop"), home.resolve("Downloads"), home.resolve("Documents"),
+                home.resolve("Games"), home.resolve("Library/Application Support/HMCL")}) {
+            candidates.add(folder.resolve(".minecraft"));
+            if (!Files.isDirectory(folder)) continue;
+            try (var children = Files.list(folder)) {
+                children.filter(Files::isDirectory).limit(200).sorted()
+                        .map(child -> child.resolve(".minecraft")).forEach(candidates::add);
+            } catch (IOException ignored) {
+                // Setup can still offer the folder picker for custom game locations.
+            }
         }
-        return System.getProperty("os.name").startsWith("Mac") ? mac : home.resolve(".minecraft");
+        return candidates.stream().map(Setup::gameFolder).filter(java.util.Objects::nonNull)
+                .findFirst().orElse(standard);
+    }
+
+    private static Path gameFolder(Path folder) {
+        if (officialProfiles(folder) != null || Files.isDirectory(folder.resolve("versions"))) return folder;
+        Path standard = folder.resolve(".minecraft");
+        if (officialProfiles(standard) != null || Files.isDirectory(standard.resolve("versions"))) return standard;
+        return compatibleInstance(folder) == null ? null : folder;
+    }
+
+    private static Path compatibleInstance(Path instance) {
+        for (String file : new String[]{"mmc-pack.json", "minecraftinstance.json", "instance.json", "profile.json"}) {
+            Path manifest = instance.resolve(file);
+            try {
+                if (!Files.isRegularFile(manifest) || Files.size(manifest) > 1_000_000) continue;
+                String metadata = Files.readString(manifest).toLowerCase(Locale.ROOT);
+                if (!metadata.contains("\"" + GAME + "\"") || !metadata.contains("fabric")) continue;
+                for (String child : new String[]{".minecraft", "minecraft"}) {
+                    Path game = instance.resolve(child);
+                    if (Files.isDirectory(game)) return game;
+                }
+                return instance;
+            } catch (IOException ignored) {
+                // The user can select another instance when its manifest is unavailable.
+            }
+        }
+        return null;
+    }
+
+    private void findMinecraft(JButton button) {
+        button.setEnabled(false);
+        progress.setText("Looking for Minecraft and launcher profiles…");
+        new SwingWorker<Set<Path>, Void>() {
+            @Override protected Set<Path> doInBackground() throws Exception {
+                Path home = Path.of(System.getProperty("user.home"));
+                var matches = new LinkedHashSet<Path>();
+                var roots = new LinkedHashSet<Path>();
+                Path defaultRoot = gameFolder(defaultGame(home));
+                if (defaultRoot != null) matches.add(defaultRoot);
+                try (var processes = ProcessHandle.allProcesses()) {
+                    processes.map(process -> process.info().command().orElse(""))
+                            .filter(command -> command.toLowerCase(Locale.ROOT).matches(
+                                    ".*(minecraft|prismlauncher|multimc|atlauncher|curseforge|modrinth|gdlauncher|hmcl|tlauncher|pcl).*"))
+                            .map(Path::of).map(Path::getParent).filter(java.util.Objects::nonNull).forEach(roots::add);
+                }
+                roots.add(home);
+                for (Path root : roots) {
+                    if (!Files.isDirectory(root)) continue;
+                    Files.walkFileTree(root, Set.of(), 14, new SimpleFileVisitor<>() {
+                        private int visited;
+
+                        @Override public FileVisitResult preVisitDirectory(Path folder, BasicFileAttributes attributes) {
+                            if (++visited > 35_000 || matches.size() >= 40) return FileVisitResult.TERMINATE;
+                            String name = folder.getFileName() == null ? "" : folder.getFileName().toString();
+                            if (Set.of(".git", "node_modules", "assets", "libraries", "saves", "logs", "Cache", "Caches")
+                                    .contains(name)) return FileVisitResult.SKIP_SUBTREE;
+                            Path game = gameFolder(folder);
+                            if (game != null) matches.add(game);
+                            return FileVisitResult.CONTINUE;
+                        }
+
+                        @Override public FileVisitResult visitFileFailed(Path file, IOException error) {
+                            return FileVisitResult.CONTINUE;
+                        }
+                    });
+                }
+                return matches;
+            }
+
+            @Override protected void done() {
+                button.setEnabled(true);
+                try {
+                    Set<Path> matches = get();
+                    progress.setText(" ");
+                    if (matches.isEmpty()) {
+                        message("No compatible game folder was found. Browse to your launcher’s game folder, or choose fresh HMCL.");
+                        return;
+                    }
+                    Path first = matches.iterator().next();
+                    Object selected = matches.size() == 1 ? first : JOptionPane.showInputDialog(frame,
+                            "Choose the Minecraft installation or Fabric 26.3 instance you use.", "Found Minecraft folders",
+                            JOptionPane.QUESTION_MESSAGE, null, matches.toArray(), first);
+                    if (selected != null) {
+                        clientMode.setSelectedIndex(0);
+                        location.setText(selected.toString());
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException e) {
+                    progress.setText("Search could not finish. Use Browse to choose a folder.");
+                }
+            }
+        }.execute();
     }
 
     private static void addText(JPanel pane, String text) {
@@ -173,9 +319,12 @@ public final class Setup {
 
     private void choose(JTextField field, boolean directory) {
         JFileChooser chooser = new JFileChooser();
-        chooser.setFileSelectionMode(directory ? JFileChooser.DIRECTORIES_ONLY : JFileChooser.FILES_ONLY);
+        boolean existingLauncher = directory && !server && clientMode.getSelectedIndex() == 0;
+        chooser.setFileSelectionMode(!directory ? JFileChooser.FILES_ONLY
+                : existingLauncher ? JFileChooser.FILES_AND_DIRECTORIES : JFileChooser.DIRECTORIES_ONLY);
         if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
             Path selected = chooser.getSelectedFile().toPath();
+            if (existingLauncher && Files.isRegularFile(selected)) selected = selected.toAbsolutePath().getParent();
             if (field == location && (server || clientMode.getSelectedIndex() == 1)) {
                 selected = selected.resolve(server ? "DABOIS Server" : "DABOIS Launcher");
             }
@@ -184,6 +333,9 @@ public final class Setup {
     }
 
     private void install() {
+        if (server && includesPaper() && connection.getText().isBlank()) {
+            connection.setText(radminAddress());
+        }
         if (location.getText().isBlank() || (connection.getText().isBlank() && (server || !bundledInvite()))
                 || (server && !agreement.isSelected())) {
             message(server ? "Choose a server folder, enter an address, and accept the EULA."
@@ -202,6 +354,7 @@ public final class Setup {
         }
         String input = connection.getText().strip();
         boolean fresh = !server && clientMode.getSelectedIndex() == 1;
+        boolean existingInstance = !server && !fresh && compatibleInstance(destination) != null;
         install.setEnabled(false);
         progress.setText("Installing… This can take a few minutes.");
         new SwingWorker<Path, Void>() {
@@ -223,8 +376,10 @@ public final class Setup {
                     open.setEnabled(true);
                     start.setEnabled(server);
                     launch.setEnabled(fresh);
-                    progress.setText(server ? "Ready. Start the server, then share the friends JAR."
+                    progress.setText(server ? "Ready. Share the friends JAR and player code."
+                            : existingInstance ? "Ready. Launch the Fabric instance you selected."
                             : "Ready. Open your launcher and select " + PROFILE + ".");
+                    if (server && includesPaper()) console();
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException e) {
@@ -237,6 +392,189 @@ public final class Setup {
 
     private static boolean bundledInvite() {
         return Setup.class.getResource("/payload/client-invite.jar") != null;
+    }
+
+    private void exportProfile() {
+        String invite = connection.getText().strip();
+        if (invite.isEmpty() && !bundledInvite()) {
+            message("Choose the invite JAR from your host first.");
+            return;
+        }
+        String[] formats = {"Modrinth, Prism or another .mrpack launcher", "CurseForge ZIP"};
+        int choice = JOptionPane.showOptionDialog(frame, "Choose your launcher’s import format.", "Export profile",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, formats, formats[0]);
+        if (choice < 0) return;
+        String extension = choice == 0 ? ".mrpack" : ".zip";
+        var picker = new JFileChooser();
+        picker.setSelectedFile(new File("DABOIS" + extension));
+        if (picker.showSaveDialog(frame) != JFileChooser.APPROVE_OPTION) return;
+        Path target = picker.getSelectedFile().toPath().toAbsolutePath();
+        if (!target.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(extension)) {
+            target = target.resolveSibling(target.getFileName() + extension);
+        }
+        if (Files.exists(target)) {
+            message("Choose a filename that does not already exist.");
+            return;
+        }
+        Path output = target;
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() throws Exception {
+                try (InputStream mod = invite.isEmpty() ? Setup.class.getResourceAsStream("/payload/client-invite.jar")
+                        : Files.newInputStream(Path.of(invite));
+                     InputStream voice = Setup.class.getResourceAsStream("/payload/voice.jar")) {
+                    if (mod == null || voice == null) throw new IOException("Setup could not find the required mods.");
+                    writeProfile(output, choice == 0, mod, voice);
+                }
+                return null;
+            }
+
+            @Override protected void done() {
+                try {
+                    get();
+                    message("Profile created. In your launcher, choose Import and open " + output.getFileName() + ".");
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException error) {
+                    message(error.getCause().getMessage());
+                }
+            }
+        }.execute();
+    }
+
+    private static void writeProfile(Path output, boolean modrinth, InputStream mod, InputStream voice) throws IOException {
+        JsonObject manifest = JsonParser.parseString(modrinth ? """
+                {"formatVersion":1,"game":"minecraft","versionId":"1","name":"DABOIS","files":[],"dependencies":{}}
+                """ : """
+                {"name":"DABOIS","version":"1","manifestType":"minecraftModpack","manifestVersion":1,
+                "minecraft":{"modLoaders":[{"primary":true}]},"files":[],"overrides":"overrides"}
+                """).getAsJsonObject();
+        if (modrinth) {
+            var dependencies = manifest.getAsJsonObject("dependencies");
+            dependencies.addProperty("minecraft", GAME);
+            dependencies.addProperty("fabric-loader", LOADER);
+        } else {
+            var minecraft = manifest.getAsJsonObject("minecraft");
+            minecraft.addProperty("version", GAME);
+            minecraft.getAsJsonArray("modLoaders").get(0).getAsJsonObject().addProperty("id", "fabric-" + LOADER);
+        }
+        Path temp = Files.createTempFile(output.getParent(), ".dabois-profile-", ".zip");
+        try {
+            try (var zip = new ZipOutputStream(Files.newOutputStream(temp))) {
+                zip.putNextEntry(new ZipEntry(modrinth ? "modrinth.index.json" : "manifest.json"));
+                zip.write(manifest.toString().getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+                zip.putNextEntry(new ZipEntry("overrides/mods/DABOIS-Link.jar"));
+                mod.transferTo(zip);
+                zip.closeEntry();
+                zip.putNextEntry(new ZipEntry("overrides/mods/SimpleVoiceChat.jar"));
+                voice.transferTo(zip);
+                zip.closeEntry();
+            }
+            Files.move(temp, output);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+    }
+
+    private static boolean includesPaper() {
+        return Setup.class.getResource("/payload/paper-plugin.jar") != null;
+    }
+
+    private static String serverJar(Path folder) {
+        return Files.isRegularFile(folder.resolve("paper.jar")) ? "paper.jar" : "fabric-server-launch.jar";
+    }
+
+    private static String radminAddress() {
+        try {
+            return NetworkInterface.networkInterfaces().flatMap(NetworkInterface::inetAddresses)
+                    .filter(address -> address instanceof Inet4Address && address.getAddress()[0] == 26)
+                    .map(InetAddress::getHostAddress).findFirst().orElse("");
+        } catch (SocketException e) {
+            return "";
+        }
+    }
+
+    private void installRadmin(JButton button) {
+        button.setEnabled(false);
+        progress.setText("Preparing Radmin…");
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() throws Exception {
+                openRadmin();
+                return null;
+            }
+
+            @Override protected void done() {
+                button.setEnabled(true);
+                try {
+                    get();
+                    progress.setText("Join the host’s private Radmin network, then return here.");
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException error) {
+                    progress.setText("Radmin setup could not finish.");
+                    message(error.getCause().getMessage());
+                }
+            }
+        }.execute();
+    }
+
+    private static void openRadmin() throws Exception {
+        Path home = Path.of(System.getProperty("user.home"));
+        Path downloads = Files.createDirectories(home.resolve(".dabois-setup/radmin"));
+        String os = System.getProperty("os.name");
+        String arch = System.getProperty("os.arch");
+        if (os.startsWith("Mac")) {
+            if (!arch.equals("aarch64")) throw new IOException("This Mac Radmin build requires Apple Silicon.");
+            Path systemApp = Path.of("/Applications/Radmin VPN.app");
+            Path userApp = home.resolve("Applications/Radmin VPN.app");
+            if (Files.isDirectory(systemApp) || Files.isDirectory(userApp)) {
+                new ProcessBuilder("/usr/bin/open", Files.isDirectory(systemApp) ? systemApp.toString() : userApp.toString()).start();
+                return;
+            }
+            Path image = downloads.resolve("Radmin-VPN-Mac-0.3.3-arm64.dmg");
+            download(MAC_RADMIN, MAC_RADMIN_SHA256, image);
+            Files.createDirectories(userApp.getParent());
+            Path mount = Files.createTempDirectory(downloads, "mac-image-");
+            try {
+                runInstaller("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount.toString(), image.toString());
+                try {
+                    runInstaller("/usr/bin/ditto", mount.resolve("Radmin VPN.app").toString(), userApp.toString());
+                } finally {
+                    runInstaller("/usr/bin/hdiutil", "detach", mount.toString());
+                }
+            } finally {
+                Files.deleteIfExists(mount);
+            }
+            new ProcessBuilder("/usr/bin/open", userApp.toString()).start();
+        } else if (os.startsWith("Windows")) {
+            Path installer = downloads.resolve("Radmin_VPN_2.1.4951.1.exe");
+            download(WINDOWS_RADMIN, WINDOWS_RADMIN_SHA256, installer);
+            Desktop.getDesktop().open(installer.toFile());
+        } else if (os.equals("Linux")) {
+            if (!arch.equals("amd64") && !arch.equals("x86_64")) throw new IOException("The packaged Linux Radmin client requires x86-64.");
+            String folder = "openrad-v2.4.5-linux-x86_64";
+            Path desktop = downloads.resolve(folder).resolve("openrad-desktop");
+            if (!Files.isExecutable(desktop)) {
+                Path archive = downloads.resolve(folder + ".tar.gz");
+                download(LINUX_RADMIN, LINUX_RADMIN_SHA256, archive);
+                runInstaller("tar", "-xzf", archive.toString(), "-C", downloads.toString(),
+                        folder + "/openrad", folder + "/openrad-desktop");
+            }
+            new ProcessBuilder(desktop.toString()).directory(desktop.getParent().toFile()).start();
+        } else {
+            throw new IOException("Radmin setup is available on Windows, macOS and Linux.");
+        }
+    }
+
+    private static void runInstaller(String... command) throws IOException, InterruptedException {
+        Process child = new ProcessBuilder(command).redirectErrorStream(true).start();
+        String output;
+        try (var stream = child.getInputStream()) {
+            output = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        if (child.waitFor() != 0) {
+            throw new IOException("Radmin setup helper failed. " + output.strip());
+        }
     }
 
     private static Path installPlayer(Path destination, Path invite, boolean fresh) throws Exception {
@@ -258,33 +596,52 @@ public final class Setup {
 
     private static Path installServer(Path target, String address, int publicPort) throws Exception {
         if (!address.matches("[A-Za-z0-9.:-]{1,253}")) throw new IOException("Enter a hostname or IP address.");
+        boolean paper = includesPaper();
+        if (paper && (!address.startsWith("26.")
+                || NetworkInterface.getByInetAddress(InetAddress.getByName(address)) == null)) {
+            throw new IOException("Connect this computer to Radmin, then enter its local 26.x.x.x address.");
+        }
         if (Files.exists(target)) throw new IOException("Choose a new folder. Setup leaves existing servers and worlds alone.");
         Path parent = Files.createDirectories(target.getParent());
         Path work = Files.createTempDirectory(parent, ".dabois-server-");
         boolean complete = false;
         try {
-            Path mods = Files.createDirectory(work.resolve("mods"));
-            payload("server-mod.jar", mods.resolve("dabois-link.jar"));
-            payload("voice.jar", mods.resolve("voicechat-fabric.jar"));
-            var release = json(FABRIC + "installer").getAsJsonArray().get(0).getAsJsonObject();
-            String version = value(release, "version");
-            String installer = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/" + version
-                    + "/fabric-installer-" + version + ".jar";
-            Path fabric = work.resolve("fabric-installer.jar");
-            download(installer, text(installer + ".sha1").strip(), fabric);
-            run(work, "-jar", "fabric-installer.jar", "server", "-dir", ".", "-mcversion", GAME,
-                    "-loader", LOADER, "-downloadMinecraft");
-            if (!Files.isRegularFile(work.resolve("fabric-server-launch.jar"))) {
-                throw new IOException("Fabric could not prepare the server.");
+            if (paper) {
+                Path plugins = Files.createDirectory(work.resolve("plugins"));
+                payload("paper-plugin.jar", plugins.resolve("dabois-link-paper.jar"));
+                download(PAPER_URL, PAPER_SHA256, work.resolve("paper.jar"));
+                download(PAPER_VOICE_URL, PAPER_VOICE_SHA512, plugins.resolve("voicechat-bukkit.jar"));
+                Path voice = Files.createDirectory(plugins.resolve("voicechat"));
+                Files.writeString(voice.resolve("voicechat-server.properties"), "bind_address=127.0.0.1\nport=24454\n");
+            } else {
+                Path mods = Files.createDirectory(work.resolve("mods"));
+                payload("server-mod.jar", mods.resolve("dabois-link.jar"));
+                payload("voice.jar", mods.resolve("voicechat-fabric.jar"));
+                var release = json(FABRIC + "installer").getAsJsonArray().get(0).getAsJsonObject();
+                String version = value(release, "version");
+                String installer = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/" + version
+                        + "/fabric-installer-" + version + ".jar";
+                Path fabric = work.resolve("fabric-installer.jar");
+                download(installer, text(installer + ".sha1").strip(), fabric);
+                run(work, "-jar", "fabric-installer.jar", "server", "-dir", ".", "-mcversion", GAME,
+                        "-loader", LOADER, "-downloadMinecraft");
+                if (!Files.isRegularFile(work.resolve("fabric-server-launch.jar"))) {
+                    throw new IOException("Fabric could not prepare the server.");
+                }
+                Files.delete(fabric);
             }
-            Files.delete(fabric);
             Files.writeString(work.resolve("eula.txt"), "eula=true\n");
             Files.writeString(work.resolve("server.properties"),
-                    "server-ip=127.0.0.1\nserver-port=25565\nonline-mode=true\nmax-players=4\n");
-            Path modConfig = Files.createDirectories(work.resolve("config/dabois-link"));
-            Files.writeString(modConfig.resolve("server.properties"), "voicePort=24454\n");
-            run(work, "-cp", "mods/dabois-link.jar", "link.dabois.HostSetup",
-                    address, Integer.toString(publicPort), "DABOIS", "25576");
+                    "server-ip=127.0.0.1\nserver-port=25565\nonline-mode=" + !paper + "\nmax-players=4\n");
+            Path modConfig = Files.createDirectories(work.resolve(ADMIN_CONFIG));
+            if (paper) Files.createFile(modConfig.resolve("restart.enabled"));
+            Files.writeString(modConfig.resolve("server.properties"), paper
+                    ? "listenAddress=" + address + "\nradminHost=" + address + "\nvoicePort=24454\n" : "voicePort=24454\n");
+            Path source = work.resolve("client-mod.jar");
+            if (paper) payload("server-mod.jar", source);
+            run(work, "-cp", paper ? source.getFileName().toString() : "mods/dabois-link.jar", "link.dabois.HostSetup",
+                    address, Integer.toString(publicPort), "DABOIS", paper ? Integer.toString(publicPort) : "25576");
+            if (paper) Files.delete(source);
             try (var in = Setup.class.getProtectionDomain().getCodeSource().getLocation().openStream()) {
                 Files.copy(in, work.resolve("DABOIS-Setup.jar"));
             }
@@ -330,10 +687,17 @@ public final class Setup {
     }
 
     private static Path installClient(Path root, Path invite) throws Exception {
+        Path instance = compatibleInstance(root);
         if (Files.isDirectory(root.resolve(".minecraft/versions"))) root = root.resolve(".minecraft");
         Path launcher = officialProfiles(root);
-        if (!Files.isDirectory(root.resolve("versions")) && launcher == null) {
-            throw new IOException("Choose the game folder for HMCL or the official Minecraft Launcher.");
+        if (!Files.isDirectory(root.resolve("versions")) && launcher == null && instance == null) {
+            throw new IOException("Choose an official/HMCL game folder or a Fabric " + GAME + " launcher instance.");
+        }
+        if (instance != null && launcher == null) {
+            Path mods = Files.createDirectories(instance.resolve("mods"));
+            Files.copy(invite, mods.resolve("DABOIS-Link.jar"), StandardCopyOption.REPLACE_EXISTING);
+            payload("voice.jar", mods.resolve("voicechat-fabric-2.6.27+26.3.jar"));
+            return instance;
         }
         try (JarFile jar = new JarFile(invite.toFile())) {
             if (jar.getJarEntry(INVITE) == null || jar.getJarEntry("fabric.mod.json") == null) {
@@ -439,7 +803,12 @@ public final class Setup {
     }
 
     private static String hash(Path file, String expected) throws Exception {
-        var digest = MessageDigest.getInstance(expected.length() == 40 ? "SHA-1" : "SHA-256");
+        var digest = MessageDigest.getInstance(switch (expected.length()) {
+            case 40 -> "SHA-1";
+            case 64 -> "SHA-256";
+            case 128 -> "SHA-512";
+            default -> throw new IOException("Unsupported download checksum.");
+        });
         try (var stream = new java.security.DigestInputStream(Files.newInputStream(file), digest)) {
             stream.transferTo(OutputStream.nullOutputStream());
         }
@@ -447,7 +816,7 @@ public final class Setup {
     }
 
     private static void download(String url, String expected, Path target) throws Exception {
-        if (!expected.matches("(?i)[a-f0-9]{40}|[a-f0-9]{64}")) throw new IOException("The source did not provide a valid checksum.");
+        if (!expected.matches("(?i)[a-f0-9]{40}|[a-f0-9]{64}|[a-f0-9]{128}")) throw new IOException("The source did not provide a valid checksum.");
         if (Files.isRegularFile(target) && hash(target, expected).equalsIgnoreCase(expected)) return;
         Path parent = Files.createDirectories(target.getParent());
         Path pending = Files.createTempFile(parent, ".download-", ".tmp");
@@ -483,22 +852,30 @@ public final class Setup {
     }
 
     private void console() {
+        console(false);
+    }
+
+    private void console(boolean applying) {
         try {
-            Process child = process(installed, "-Xmx2G", "-jar", "fabric-server-launch.jar", "nogui");
+            Path directory = installed;
+            boolean paper = serverJar(directory).equals("paper.jar");
+            Process child = process(directory, "-Xmx2G", "-jar", serverJar(directory), "nogui");
             start.setEnabled(false);
             var view = new JFrame("DABOIS Server");
             var output = new JTextArea(18, 64);
             output.setEditable(false);
             var command = new JTextField(35);
             var send = new JButton("Send command");
-            var pair = new JButton("Show pairing code");
+            var pair = new JButton("Player code");
+            var admin = new JButton("Admin code");
             var stop = new JButton("Save and stop");
             var controls = new JPanel();
-            for (var item : new Component[]{command, send, pair, stop}) controls.add(item);
+            for (var item : new Component[]{command, send, pair, admin, stop}) controls.add(item);
             var writer = new PrintWriter(child.getOutputStream(), true);
             send.addActionListener(e -> { writer.println(command.getText()); command.setText(""); });
             command.addActionListener(e -> send.doClick());
             pair.addActionListener(e -> writer.println("dablink code"));
+            admin.addActionListener(e -> writer.println("dablink admin-code"));
             stop.addActionListener(e -> writer.println("stop"));
             view.add(new JScrollPane(output));
             view.add(controls, BorderLayout.SOUTH);
@@ -513,15 +890,52 @@ public final class Setup {
             view.pack();
             view.setLocationRelativeTo(frame);
             view.setVisible(true);
+            var restart = new java.util.concurrent.atomic.AtomicBoolean();
+            var pendingCommit = new java.util.concurrent.atomic.AtomicBoolean(applying);
+            if (paper) {
+                Thread.startVirtualThread(() -> {
+                    try {
+                        while (!child.waitFor(1, java.util.concurrent.TimeUnit.SECONDS)) {
+                            if (!pendingCommit.get() && Files.isRegularFile(directory.resolve(APPLY_REQUEST))) {
+                                restart.set(true);
+                                writer.println("stop");
+                                return;
+                            }
+                        }
+                    } catch (InterruptedException error) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+            }
             Thread.startVirtualThread(() -> {
                 try (var reader = child.inputReader()) {
                     String line;
                     while ((line = reader.readLine()) != null) {
                         String next = line;
                         SwingUtilities.invokeLater(() -> output.append(next + "\n"));
+                        if (pendingCommit.get() && line.contains("DABOIS Link listening on TCP")) {
+                            adminApply(directory, "commit");
+                            pendingCommit.set(false);
+                        }
                     }
-                } catch (IOException ignored) {
-                    // The server closed the console stream.
+                    child.waitFor();
+                    if (restart.get() && child.exitValue() == 0) {
+                        try {
+                            adminApply(directory, "apply");
+                            SwingUtilities.invokeLater(() -> { view.dispose(); console(true); });
+                        } catch (Exception error) {
+                            adminApply(directory, "rollback");
+                            SwingUtilities.invokeLater(() -> { view.dispose(); console(); });
+                        }
+                        return;
+                    }
+                    if (pendingCommit.get()) {
+                        adminApply(directory, "rollback");
+                        SwingUtilities.invokeLater(() -> { view.dispose(); console(); });
+                        return;
+                    }
+                } catch (Exception error) {
+                    SwingUtilities.invokeLater(() -> message("Server management stopped. " + error.getMessage()));
                 }
                 SwingUtilities.invokeLater(() -> {
                     output.append("\nServer stopped.\n");
@@ -531,5 +945,9 @@ public final class Setup {
         } catch (IOException e) {
             message("Could not start the server. " + e.getMessage());
         }
+    }
+
+    private static void adminApply(Path directory, String action) throws Exception {
+        run(directory, "-cp", "plugins/dabois-link-paper.jar", "link.dabois.AdminApply", action);
     }
 }

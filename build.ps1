@@ -1,4 +1,4 @@
-param([string]$MinecraftJar, [string]$LibraryDirectory, [string]$NativeResources)
+param([string]$MinecraftJar, [string]$LibraryDirectory, [string]$NativeResources, [string]$PaperJar)
 
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
@@ -62,7 +62,7 @@ try {
     & javac "@$argFile"
     if ($LASTEXITCODE) { throw "javac exited with $LASTEXITCODE" }
     Remove-Item -LiteralPath $argFile
-    $jarArgs = @('--create', '--file', (Join-Path $build 'dabois-link.jar'), '-C', $classes, '.', '-C', 'src/main/resources', '.')
+    $jarArgs = @('--create', '--file', (Join-Path $build 'dabois-link.jar'), '-C', $classes, '.', '-C', 'src/main/resources', '.', 'LICENSE')
     if ($NativeResources) {
         $native = (Resolve-Path -LiteralPath $NativeResources).Path
         if (!(Test-Path -LiteralPath (Join-Path $native 'dabois-zt') -PathType Container)) {
@@ -72,6 +72,25 @@ try {
     }
     & jar @jarArgs
     if ($LASTEXITCODE) { throw "jar exited with $LASTEXITCODE" }
+    if ($PaperJar) {
+        $paper = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $PaperJar).Path)
+        try {
+            $paperLibraries = Join-Path $classes 'paper-libraries'
+            New-Item -ItemType Directory $paperLibraries | Out-Null
+            foreach ($entry in $paper.Entries) {
+                if (!$entry.FullName.StartsWith('META-INF/libraries/') -or !$entry.Name.EndsWith('.jar')) { continue }
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $paperLibraries $entry.Name))
+            }
+        } finally { $paper.Dispose() }
+        $pluginClasses = Join-Path $classes 'paper-plugin'
+        New-Item -ItemType Directory $pluginClasses | Out-Null
+        $paperClasspath = $cp, $classes, (Join-Path $paperLibraries '*') -join [IO.Path]::PathSeparator
+        & javac --release 25 -encoding UTF-8 -proc:none -cp $paperClasspath -d $pluginClasses src/paper/java/link/dabois/PaperLink.java
+        if ($LASTEXITCODE) { throw 'Could not compile the Paper plugin.' }
+        $plugin = Join-Path $build 'dabois-link-paper.jar'
+        & jar --create --file $plugin -C $classes link -C $pluginClasses . -C src/paper/resources plugin.yml LICENSE
+        if ($LASTEXITCODE) { throw 'Could not package the Paper plugin.' }
+    }
 } finally {
     $resolved = [IO.Path]::GetFullPath($classes)
     if ($resolved.StartsWith($build + [IO.Path]::DirectorySeparatorChar)) {

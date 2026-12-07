@@ -11,9 +11,9 @@ import javax.net.ssl.*;
 
 final class Guest {
     record Invite(String host, int port, String name, String fingerprint, int voicePort,
-                  EmbeddedZeroTier.Settings overlay) {
+                  EmbeddedZeroTier.Settings overlay, String radminHost, int radminPort) {
         Invite(String host, int port, String name, String fingerprint, int voicePort) {
-            this(host, port, name, fingerprint, voicePort, null);
+            this(host, port, name, fingerprint, voicePort, null, "", 0);
         }
 
         Invite(String host, int port, String name, String fingerprint) {
@@ -30,7 +30,8 @@ final class Guest {
                 int voice = invite.containsKey("voicePort") ? HostSetup.port(invite.getProperty("voicePort")) : 0;
                 return new Invite(invite.getProperty("host"), HostSetup.port(invite.getProperty("port")),
                         invite.getProperty("name"), invite.getProperty("fingerprint"), voice,
-                        EmbeddedZeroTier.Settings.read(invite));
+                        EmbeddedZeroTier.Settings.read(invite), HostSetup.radminAddress(invite),
+                        invite.containsKey("radminPort") ? HostSetup.port(invite.getProperty("radminPort")) : 25576);
             }
         }
     }
@@ -173,13 +174,37 @@ final class Guest {
                 return new X509Certificate[0];
             }
         };
+        if (!invite.radminHost.isEmpty() && hasRadminAddress()) {
+            try {
+                return pinnedTls(invite, trust, Link.connect(invite.radminHost, invite.radminPort, 1200),
+                        invite.radminHost, invite.radminPort);
+            } catch (IOException ignored) {
+                // The native VPN may be connected while the host is unavailable on that route.
+            }
+        }
         Socket overlay = EmbeddedZeroTier.connect(invite.overlay);
         Socket tcp = overlay != null ? overlay : Link.connect(invite.host, invite.port);
+        return pinnedTls(invite, trust, tcp, invite.host, invite.port);
+    }
+
+    private static boolean hasRadminAddress() {
+        try {
+            return NetworkInterface.networkInterfaces().anyMatch(adapter ->
+                    adapter.getName().startsWith("utun")
+                            && adapter.inetAddresses().anyMatch(address -> address instanceof Inet4Address
+                            && address.getAddress()[0] == 26));
+        } catch (SocketException e) {
+            return false;
+        }
+    }
+
+    private static SSLSocket pinnedTls(Invite invite, X509TrustManager trust, Socket tcp,
+                                        String host, int port) throws IOException {
         try {
             SSLContext context = SSLContext.getInstance("TLS");
             context.init(null, new TrustManager[]{trust}, null);
             SSLSocket socket = (SSLSocket) context.getSocketFactory().createSocket(
-                    tcp, invite.host, invite.port, true);
+                    tcp, host, port, true);
             socket.setEnabledProtocols(new String[]{"TLSv1.3"});
             socket.startHandshake();
             return socket;

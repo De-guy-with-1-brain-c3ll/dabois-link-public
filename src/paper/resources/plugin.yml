@@ -1,0 +1,9 @@
+name: DABOISLink
+version: 0.7.0
+main: link.dabois.PaperLink
+api-version: '26.3'
+description: DABOIS pairing, play, and server administration for Paper
+commands:
+  dablink:
+    description: Manage DABOIS Link pairing from the local server console
+    usage: /dablink <code|admin-code|rotate|approve|revoke>

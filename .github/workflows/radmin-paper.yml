@@ -1,0 +1,51 @@
+name: Radmin and Paper installers
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['build.ps1', 'src/**', 'setup/**', '.github/workflows/radmin-paper.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  installers:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build the Fabric mod and Paper plugin
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          $sha = '2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364'
+          Invoke-WebRequest "https://fill-data.papermc.io/v1/objects/$sha/paper-26.3-273.jar" -OutFile build/paper.jar
+          if ((Get-FileHash build/paper.jar).Hash -ine $sha) { throw 'Paper checksum mismatch.' }
+          ./build.ps1 -PaperJar build/paper.jar
+      - name: Verify administrator code isolation
+        shell: pwsh
+        run: |
+          $jar = (Resolve-Path build/dabois-link.jar).Path
+          javac -cp $jar -d build/test-classes tests/PairingCodesTest.java
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location build
+          java -cp "test-classes;$jar" link.dabois.PairingCodesTest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Build the installer ZIPs
+        shell: pwsh
+        run: |
+          $gson = Get-ChildItem build/deps -Filter '*gson-*.jar' | Select-Object -First 1
+          if (!$gson) { throw 'Gson was not found.' }
+          ./setup/package.ps1 -ModJar build/dabois-link.jar -PaperPlugin build/dabois-link-paper.jar -GsonJar $gson.FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DABOIS-Radmin-Installers
+          path: |
+            build/setup-packages/*.zip
+            build/dabois-link.jar
+            build/dabois-link-paper.jar
+          if-no-files-found: error

@@ -15,7 +15,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 public final class AdminScreen extends Screen {
-    private enum Tab { Players, Worlds, Mods, Settings }
+    private enum Tab { Players, Worlds, Mods, Settings, Codes }
 
     private enum Role {
         SUPER("superop", "Grant Super Operator"),
@@ -43,6 +43,7 @@ public final class AdminScreen extends Screen {
 
     private final Screen parent;
     private JsonObject snapshot;
+    private JsonObject pairingCodes;
     private Tab tab = Tab.Players;
     private String status = "Contacting the server…";
     private boolean busy, error, started, restarting;
@@ -91,6 +92,7 @@ public final class AdminScreen extends Screen {
                 case Worlds -> worlds(x, panel);
                 case Mods -> mods(x, panel);
                 case Settings -> settings(x, panel);
+                case Codes -> codes(x, panel);
             }
         }
         if (!started) {
@@ -101,9 +103,25 @@ public final class AdminScreen extends Screen {
     }
 
     private void select(Tab selected) {
+        pairingCodes = null;
         tab = selected;
         page = 0;
         rebuildWidgets();
+    }
+
+    private void codes(int x, int panel) {
+        button("Show current codes", x, 58, panel, !busy, () -> action("pairing-codes"));
+        if (pairingCodes != null) {
+            codeField("Player code", "playerCode", x, 97, panel);
+            codeField("One-time admin code", "adminCode", x, 144, panel);
+        }
+    }
+
+    private void codeField(String label, String key, int x, int y, int panel) {
+        var field = addRenderableWidget(new EditBox(font, x, y, panel, 20, Component.literal(label)));
+        field.setMaxLength(24);
+        field.setValue(string(pairingCodes, key, ""));
+        field.setEditable(false);
     }
 
     private void players(int x, int panel) {
@@ -319,7 +337,10 @@ public final class AdminScreen extends Screen {
     private void accept(String action, JsonObject response) {
         busy = false;
         restarting = response.has("restarting") && response.get("restarting").getAsBoolean();
-        if (restarting) {
+        if (action.equals("pairing-codes")) {
+            pairingCodes = response;
+            status = "The admin code expires after use or 15 minutes.";
+        } else if (restarting) {
             status = "Restart requested. Refresh after the server is back.";
         } else {
             snapshot = response;
@@ -368,6 +389,9 @@ public final class AdminScreen extends Screen {
                 graphics.text(font, "Active: " + live + (live.equals(next) ? "" : "    Next: " + next), left(), 57, MUTED);
             } else if (tab == Tab.Mods) {
                 graphics.text(font, "Mod changes take effect after applying and restarting.", left(), 55, MUTED);
+            } else if (tab == Tab.Codes && pairingCodes != null) {
+                graphics.text(font, "Player code", left(), 86, MUTED);
+                graphics.text(font, "One-time admin code", left(), 133, MUTED);
             }
             if (pageCount > 1) {
                 graphics.centeredText(font, "Page " + (page + 1) + " of " + pageCount, width / 2, height - 57, MUTED);

@@ -1,17 +1,19 @@
 # DABOIS Link
 
-A Fabric mod for Minecraft Java Edition 26.3 that adds **Pair server** to the Multiplayer screen. Players install one host-specific JAR in their Fabric profile, enter the server's shared four-digit code once, and join from their saved server list. The mod uses a direct TLS connection for Minecraft traffic. It needs no VPN app, relay subscription, or Fabric API when the host is publicly reachable.
+DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A host-specific invite and a four-digit player code add a saved Multiplayer entry. A separate one-time admin code unlocks the in-game server dashboard.
 
 ## Get started
 
-- **Hosting?** Use **Host DABOIS** for Windows, macOS, or Linux, or follow the manual host setup below.
-- **Joining?** Ask your host for their invite JAR. Use **Play DABOIS** to install it into a Fabric profile, or put it in your existing Fabric profile's `mods` folder.
+- **Hosting on Radmin?** Use **Host DABOIS** for Windows or Linux. Select **Set up Radmin** if your client is missing, then connect to a private Radmin network. Accept the Minecraft EULA and select **Install**. Setup detects the VPN address, installs Paper and voice chat, and starts the server in a window with both pairing codes.
+- **Joining?** Use **Play DABOIS** for Windows, macOS, or Linux. Join the host’s private Radmin network, select the invite JAR from your host, and install the Fabric profile. In Minecraft, open **Multiplayer → Pair server** and enter your player code. Your server is saved for future sessions.
+- **Using another launcher?** Setup detects official and HMCL game folders and compatible Fabric 26.3 instances. **Find Minecraft on this computer** searches for portable installs. **Create an importable launcher profile** exports a `.mrpack` or CurseForge ZIP for launchers with their own instance manager. Use **Browse** for game folders outside the search locations.
+- **Managing the server?** Enter the one-time admin code in **Pair server**. **Server Admin → Codes** shows the current codes. The admin code expires after one use or 15 minutes. Keep it private. Share the invite JAR and the four-digit player code with players.
 
-The **Embedded ZeroTier build** workflow produces the generic mod and setup ZIPs. Each server host generates their own invite. Keep server certificates, pairing files, and VPN identities out of public repositories and issue reports.
+The Radmin packages use official Radmin VPN on Windows, the native [Radmin VPN Mac](https://github.com/islamyus/radmin-vpn-mac) client on Apple Silicon, and [OpenRad](https://github.com/gringoestrangeiro/openrad) on x86-64 Linux. First-time network membership and system adapter approval take place in the VPN client. The Paper game and voice ports stay on loopback, and the DABOIS Link listener binds to the Radmin address.
 
-Servers created by Host DABOIS enable Minecraft account authentication. The manual host instructions cover opt-in offline profiles.
+Each host generates their own invite. Keep server certificates, pairing files, and VPN identities private. Paper setup accepts offline HMCL profiles through device pairing. Fabric setup and the embedded ZeroTier workflow are still available for existing deployments.
 
-## Host setup
+## Manual Fabric host setup
 
 1. Install Fabric Loader 0.20.1 or newer for Minecraft 26.3 on the dedicated server. Put `dabois-link.jar` in its `mods` directory. Use the server directory as the working directory for the following command.
 2. Generate the friends JAR. Replace `play.example.net` with a public DNS name or IP that reaches the server. The last argument is the local listener port and can be omitted when it matches the public port.
@@ -83,6 +85,6 @@ java -cp 'classes:dabois-link-friends.jar' link.dabois.LinkTest
 
 On Windows use `;` as the Java classpath separator. To measure actual gameplay, compare round-trip ping and server `tick query` figures with four players exploring freshly generated terrain. A direct connection can reduce relay delay. It cannot speed up the server's world simulation.
 
-## Third-party software
+## License
 
-The build uses the upstream licenses and notices for Fabric, Gson, and the ZeroTier SDK and its dependencies. The setup bundles verify the pinned HMCL and Simple Voice Chat downloads before packaging. Minecraft game files are downloaded from Mojang during online setup or reused from the player's cache. No license has been selected for the original DABOIS Link source.
+The original DABOIS Link code is available under the [MIT License](LICENSE). Third-party components retain their upstream licenses and notices, including Fabric, Gson, the ZeroTier SDK and its dependencies, HMCL, and Simple Voice Chat. Minecraft game files are downloaded from Mojang during online setup or reused from the player's cache.

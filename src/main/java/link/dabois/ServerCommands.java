@@ -7,15 +7,21 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Consumer;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.world.Difficulty;
 
 public final class ServerCommands {
     private static volatile Host host;
 
     public static void start(DedicatedServer server) {
+        start(server, difficulty -> server.setDifficulty(difficulty, true));
+    }
+
+    static void start(DedicatedServer server, Consumer<Difficulty> setDifficulty) {
         Path directory = server.getServerDirectory();
         Path config = directory.resolve(HostSetup.DIRECTORY);
         Path settings = config.resolve("server.properties");
@@ -30,8 +36,10 @@ public final class ServerCommands {
                 return;
             }
             host = new Host(config, address.isBlank() ? "127.0.0.1" : address, server.getPort(),
-                    name -> offline && operator(directory.resolve("ops.json"), name), server);
+                    name -> offline && operator(directory.resolve("ops.json"), name), server, setDifficulty);
             System.out.println("DABOIS Link listening on TCP " + host.port());
+            System.out.println("DABOIS admin pairing code (one use, 15 minutes): " + host.invitations.administratorCode());
+            System.out.println("DABOIS player pairing code: " + host.invitations.code());
         } catch (Exception e) {
             System.err.println("DABOIS Link could not start: " + e.getMessage());
         }
@@ -71,12 +79,44 @@ public final class ServerCommands {
         }
     }
 
+    static String console(String[] args) {
+        Host current = host;
+        if (current == null) {
+            return "DABOIS Link is unavailable. Check the startup log.";
+        }
+        if (args.length == 0) {
+            return "Use dablink code or dablink admin-code.";
+        }
+        try {
+            return switch (args[0]) {
+                case "code" -> "Player pairing code: " + current.invitations.code();
+                case "admin-code" -> "One-time admin pairing code: " + current.invitations.administratorCode();
+                case "rotate" -> "New player pairing code: " + current.invitations.rotate();
+                case "approve" -> {
+                    if (args.length != 3) yield "Use dablink approve <player> <device>.";
+                    current.invitations.approve(args[1], args[2]);
+                    yield "Approved this device for " + args[1] + ".";
+                }
+                case "revoke" -> {
+                    if (args.length != 2) yield "Use dablink revoke <player>.";
+                    current.revoke(args[1]);
+                    yield "Revoked pairing for " + args[1] + ".";
+                }
+                default -> "Use dablink code, admin-code, rotate, approve, or revoke.";
+            };
+        } catch (IOException e) {
+            return e.getMessage();
+        }
+    }
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("dablink")
                 .requires(source -> source.getEntity() == null && source.getServer().isDedicatedServer()
                         && Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_OWNERS).test(source))
                 .then(Commands.literal("code").executes(c -> run(c.getSource(), invitations ->
                         "Shared server code: " + invitations.code() + " (valid for up to 15 minutes).")))
+                .then(Commands.literal("admin-code").executes(c -> run(c.getSource(), invitations ->
+                        "Admin pairing code (one use, 15 minutes): " + invitations.administratorCode())))
                 .then(Commands.literal("rotate").executes(c -> run(c.getSource(), invitations ->
                         "New shared server code: " + invitations.rotate() + " (valid for 15 minutes).")))
                 .then(Commands.literal("approve").then(Commands.argument("player", StringArgumentType.word())

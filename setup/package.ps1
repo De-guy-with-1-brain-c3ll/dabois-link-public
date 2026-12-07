@@ -3,13 +3,15 @@ param(
     [Parameter(Mandatory)] [string]$GsonJar,
     [string]$VoiceJar,
     [string]$HmclJar,
+    [string]$PaperPlugin,
     [string]$FriendsJar,
-    [string]$RuntimeList
+    [string]$RuntimeList,
+    [string]$OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$output = Join-Path $repo 'build/setup-packages'
+$output = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $repo 'build/setup-packages' }
 $stage = Join-Path $repo ('build/setup-' + [guid]::NewGuid().ToString('N'))
 $classes = Join-Path $stage 'classes'
 $payload = Join-Path $classes 'payload'
@@ -25,6 +27,9 @@ if ((Get-FileHash -LiteralPath $VoiceJar -Algorithm SHA512).Hash -ine $voiceHash
 }
 Copy-Item -LiteralPath $VoiceJar -Destination (Join-Path $payload 'voice.jar')
 Copy-Item -LiteralPath $ModJar -Destination (Join-Path $payload 'server-mod.jar')
+if ($PaperPlugin) {
+    Copy-Item -LiteralPath $PaperPlugin -Destination (Join-Path $payload 'paper-plugin.jar')
+}
 if (!$HmclJar) {
     $HmclJar = Join-Path $stage 'HMCL-3.16.4.jar'
     Invoke-WebRequest -Uri 'https://github.com/HMCL-dev/HMCL/releases/download/v3.16.4/HMCL-3.16.4.jar' -OutFile $HmclJar -TimeoutSec 90
@@ -53,7 +58,7 @@ try {
     }
 } finally { $dependency.Dispose() }
 $wizard = Join-Path $stage 'DABOIS-Setup.jar'
-& jar --create --file $wizard --main-class Setup -C $classes .
+& jar --create --file $wizard --main-class Setup -C $classes . -C $repo LICENSE
 if ($LASTEXITCODE) { throw 'Could not package the setup interface.' }
 & java -jar $wizard --verify
 if ($LASTEXITCODE) { throw 'The setup interface failed verification.' }
@@ -94,14 +99,23 @@ function Add-File($archive, [string]$path, [string]$name, [bool]$executable) {
 
 foreach ($platform in 'Windows','Mac','Linux') {
     foreach ($role in 'client','server') {
+        if ($PaperPlugin -and $platform -eq 'Mac' -and $role -eq 'server') { continue }
         $kind = if ($role -eq 'client') { 'Play' } else { 'Host' }
         $folder = Join-Path $stage "$platform-$role"
         New-Item -ItemType Directory -Path $folder | Out-Null
         $readme = Join-Path $folder 'Read me.txt'
         $instructions = if ($role -eq 'client') {
-            "Extract this ZIP and open Play DABOIS. Choose fresh HMCL or your existing launcher. Use the included invite if available, or select the JAR your host sent. Launch DABOIS-26.3-Fabric from your launcher. Internet access is needed to prepare a fresh game."
+            if ($PaperPlugin) {
+                "Extract this ZIP and open Play DABOIS. Set up Radmin and join your host's private network. Choose your host's invite JAR and an existing launcher or fresh HMCL. If your profile is in a custom place, click Find Minecraft. In Multiplayer, click Pair server and enter your player code."
+            } else {
+                "Extract this ZIP and open Play DABOIS. Choose fresh HMCL or your existing launcher. Use the included invite if available, or select the JAR your host sent. Launch DABOIS-26.3-Fabric from your launcher. Internet access is needed to prepare a fresh game."
+            }
         } else {
-            "Extract this ZIP. Open Host DABOIS, choose a new server folder, and accept the Minecraft EULA. Start the server from Setup and share the generated friends JAR with players. Remote players need a reachable host address or a relay. Internet access is needed during setup."
+            if ($PaperPlugin) {
+                "Connect this computer to your private Radmin network. Extract this ZIP, open Host DABOIS, and accept the Minecraft EULA. Setup detects the Radmin address. Start the server and share the generated friends JAR and player code. Keep the admin code private. Internet access is needed during setup."
+            } else {
+                "Extract this ZIP. Open Host DABOIS, choose a new server folder, and accept the Minecraft EULA. Start the server from Setup and share the generated friends JAR with players. Remote players need a reachable host address or a relay. Internet access is needed during setup."
+            }
         }
         [IO.File]::WriteAllText($readme,$instructions + [Environment]::NewLine,$utf8)
         $ext = switch ($platform) { 'Windows' { 'cmd' } 'Mac' { 'command' } default { 'sh' } }

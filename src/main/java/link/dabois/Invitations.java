@@ -21,6 +21,8 @@ final class Invitations {
     private Properties paired;
     private String code;
     private long expiresAt;
+    private String administratorCode;
+    private long administratorCodeExpiresAt;
 
     Invitations(Path file) throws IOException {
         this.file = file;
@@ -59,6 +61,36 @@ final class Invitations {
         expiresAt = expires;
         pending.clear();
         return code;
+    }
+
+    synchronized String administratorCode() {
+        if (administratorCode == null || System.currentTimeMillis() >= administratorCodeExpiresAt) {
+            administratorCode = Link.secret().substring(0, 24);
+            administratorCodeExpiresAt = System.currentTimeMillis() + CODE_LIFETIME;
+        }
+        return administratorCode;
+    }
+
+    synchronized void claimAdministrator(String name, String entered, String token) throws IOException {
+        if (!validName(name) || !validToken(token) || administratorCode == null
+                || System.currentTimeMillis() >= administratorCodeExpiresAt
+                || !MessageDigest.isEqual(administratorCode.getBytes(StandardCharsets.US_ASCII),
+                        entered.getBytes(StandardCharsets.US_ASCII))) {
+            throw new IOException("The admin code is invalid or expired. Ask the server owner for a new code.");
+        }
+        String owner = authenticate(token);
+        if (owner != null && !owner.equals(name) || owner == null && paired.containsKey(name.toLowerCase(Locale.ROOT))) {
+            throw new IOException("This profile is already paired to a different device.");
+        }
+        String hash = fingerprint(token);
+        if (owner == null) {
+            savePair(name, hash);
+        }
+        Path adminFile = file.resolveSibling("superoperators.properties");
+        Properties administrators = Files.exists(adminFile) ? Link.read(adminFile) : new Properties();
+        administrators.setProperty(hash, name);
+        Link.save(adminFile, administrators);
+        administratorCode = null;
     }
 
     synchronized void pair(String name, String entered, String token, boolean reserved) throws IOException {

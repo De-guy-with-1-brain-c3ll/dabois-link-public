@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.Consumer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
@@ -16,7 +17,6 @@ import net.minecraft.world.Difficulty;
 
 final class AdminGateway {
     private static final Gson JSON = new Gson();
-    private static final String LINK_JAR = "dabois-link.jar";
     private static final Set<String> MANAGED_BY_HOST = Set.of(
             "server-ip", "enable-rcon", "rcon.password", "rcon.port",
             "management-server-enabled", "management-server-host", "management-server-port",
@@ -29,11 +29,13 @@ final class AdminGateway {
     private final Path stagedFile;
     private final Path applyFile;
     private final Invitations invitations;
+    private final Consumer<Difficulty> setDifficulty;
 
-    AdminGateway(DedicatedServer server, Path config, Invitations invitations) {
+    AdminGateway(DedicatedServer server, Path config, Invitations invitations, Consumer<Difficulty> setDifficulty) {
         this.server = server;
         this.config = config;
         this.invitations = invitations;
+        this.setDifficulty = setDifficulty;
         directory = server.getServerDirectory();
         stagedFile = config.resolve("staged.properties");
         applyFile = config.resolve("apply-request.properties");
@@ -58,7 +60,7 @@ final class AdminGateway {
                     throw new IOException("This device no longer has Super Operator access.");
                 }
                 result.complete(JSON.toJson(handle(name, JsonParser.parseString(payload).getAsJsonObject())));
-            } catch (Exception e) {
+            } catch (Exception | LinkageError e) {
                 result.completeExceptionally(e);
             }
         });
@@ -90,6 +92,9 @@ final class AdminGateway {
         String action = field(request, "action");
         switch (action) {
             case "snapshot" -> { return snapshot(admin); }
+            case "pairing-codes" -> {
+                return Map.of("playerCode", invitations.code(), "adminCode", invitations.administratorCode());
+            }
             case "difficulty" -> {
                 Difficulty difficulty = Difficulty.byName(field(request, "difficulty"));
                 if (difficulty == null) {
@@ -98,7 +103,7 @@ final class AdminGateway {
                 if (server.isHardcore() && difficulty != Difficulty.HARD) {
                     throw new IOException("Hardcore worlds use Hard difficulty.");
                 }
-                server.setDifficulty(difficulty, true);
+                setDifficulty.accept(difficulty);
             }
             case "role" -> role(admin, player(request), field(request, "role"));
             case "ban" -> ban(admin, player(request), field(request, "reason"));
@@ -143,8 +148,8 @@ final class AdminGateway {
                     .map(path -> path.getFileName().toString()).sorted().toList();
         }
         Map<String, Boolean> mods = new TreeMap<>();
-        scanMods(mods, "mods", true);
-        scanMods(mods, "mods-disabled", false);
+        scanMods(mods, AdminApply.extensionFolder(directory, true), true);
+        scanMods(mods, AdminApply.extensionFolder(directory, false), false);
         staged.stringPropertyNames().stream().filter(key -> key.startsWith("mod."))
                 .forEach(key -> mods.put(key.substring(4), Boolean.parseBoolean(staged.getProperty(key))));
         Set<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
@@ -188,6 +193,26 @@ final class AdminGateway {
 
     private void role(String admin, String name, String role) throws IOException {
         var players = server.getPlayerList();
+        if (role.equals("superop") || role.equals("remove-superop")) {
+            synchronized (invitations) {
+                changeAdministrator(admin, name, role);
+            }
+            return;
+        }
+        if (!role.matches("[0-4]")) {
+            throw new IOException("Unknown Minecraft permission level.");
+        }
+        NameAndId profile = resolveProfile(name);
+        int level = Integer.parseInt(role);
+        if (level == 0) {
+            players.deop(profile);
+        } else {
+            players.op(profile, Optional.of(LevelBasedPermissionSet.forLevel(PermissionLevel.byId(level))),
+                    Optional.empty());
+        }
+    }
+
+    private void changeAdministrator(String admin, String name, String role) throws IOException {
         Properties admins = admins();
         if (role.equals("superop")) {
             String hash = invitations.deviceHash(name);
@@ -205,17 +230,6 @@ final class AdminGateway {
             admins.values().removeIf(value -> name.equalsIgnoreCase(value.toString()));
             Link.save(config.resolve("superoperators.properties"), admins);
             return;
-        }
-        if (!role.matches("[0-4]")) {
-            throw new IOException("Unknown Minecraft permission level.");
-        }
-        NameAndId profile = resolveProfile(name);
-        int level = Integer.parseInt(role);
-        if (level == 0) {
-            players.deop(profile);
-        } else {
-            players.op(profile, Optional.of(LevelBasedPermissionSet.forLevel(PermissionLevel.byId(level))),
-                    Optional.empty());
         }
     }
 
@@ -305,11 +319,13 @@ final class AdminGateway {
 
     private void stageMod(String name, boolean enabled) throws IOException {
         editable();
-        if (!name.matches("[A-Za-z0-9][A-Za-z0-9_.+ -]{0,149}\\.jar") || name.equalsIgnoreCase(LINK_JAR)) {
+        if (!name.matches("[A-Za-z0-9][A-Za-z0-9_.+ -]{0,149}\\.jar") || AdminApply.isLinkJar(name)) {
             throw new IOException("Only installed mod JARs can be changed here.");
         }
-        boolean active = Files.isRegularFile(directory.resolve("mods").resolve(name), LinkOption.NOFOLLOW_LINKS);
-        boolean disabled = Files.isRegularFile(directory.resolve("mods-disabled").resolve(name), LinkOption.NOFOLLOW_LINKS);
+        boolean active = Files.isRegularFile(directory.resolve(AdminApply.extensionFolder(directory, true)).resolve(name),
+                LinkOption.NOFOLLOW_LINKS);
+        boolean disabled = Files.isRegularFile(directory.resolve(AdminApply.extensionFolder(directory, false)).resolve(name),
+                LinkOption.NOFOLLOW_LINKS);
         if (active == disabled) {
             throw new IOException("Could not identify a unique installed JAR.");
         }
@@ -324,7 +340,7 @@ final class AdminGateway {
             try (var files = Files.list(path)) {
                 files.filter(file -> Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
                         .map(file -> file.getFileName().toString()).filter(name -> name.endsWith(".jar"))
-                        .filter(name -> !name.equalsIgnoreCase(LINK_JAR)).forEach(name -> mods.put(name, enabled));
+                        .filter(name -> !AdminApply.isLinkJar(name)).forEach(name -> mods.put(name, enabled));
             }
         }
     }

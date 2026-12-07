@@ -106,11 +106,20 @@ public final class AdminApply {
     }
 
     private static Path modPath(String jar, boolean enabled) {
-        return Path.of(enabled ? "mods" : "mods-disabled", jar);
+        return Path.of(extensionFolder(Path.of("."), enabled), jar);
+    }
+
+    static String extensionFolder(Path server, boolean enabled) {
+        String active = Files.isRegularFile(server.resolve("paper.jar")) ? "plugins" : "mods";
+        return enabled ? active : active + "-disabled";
+    }
+
+    static boolean isLinkJar(String jar) {
+        return jar.equalsIgnoreCase("dabois-link.jar") || jar.equalsIgnoreCase("dabois-link-paper.jar");
     }
 
     private static void validateJar(String jar) throws IOException {
-        if (!jar.matches("[A-Za-z0-9][A-Za-z0-9_.+ -]{0,149}\\.jar") || jar.equalsIgnoreCase("dabois-link.jar")) {
+        if (!jar.matches("[A-Za-z0-9][A-Za-z0-9_.+ -]{0,149}\\.jar") || isLinkJar(jar)) {
             throw new IOException("Unsupported mod name.");
         }
     }

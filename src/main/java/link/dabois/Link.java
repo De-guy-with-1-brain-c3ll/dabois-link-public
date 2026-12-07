@@ -66,9 +66,13 @@ final class Link {
     }
 
     static Socket connect(String host, int port) throws IOException {
+        return connect(host, port, TIMEOUT);
+    }
+
+    static Socket connect(String host, int port, int timeout) throws IOException {
         Socket socket = new Socket();
         try {
-            socket.connect(new InetSocketAddress(host, port), TIMEOUT);
+            socket.connect(new InetSocketAddress(host, port), timeout);
             socket.setTcpNoDelay(true);
             socket.setSoTimeout(TIMEOUT);
             return socket;

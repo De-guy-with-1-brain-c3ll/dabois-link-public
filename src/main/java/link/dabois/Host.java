@@ -11,8 +11,10 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import javax.net.ssl.*;
+import net.minecraft.world.Difficulty;
 
 final class Host implements Closeable {
     final Invitations invitations;
@@ -33,18 +35,18 @@ final class Host implements Closeable {
     }
 
     Host(Path directory, String upstream, int upstreamPort, Predicate<String> reserved) throws Exception {
-        this(directory, upstream, upstreamPort, reserved, null);
+        this(directory, upstream, upstreamPort, reserved, null, null);
     }
 
     Host(Path directory, String upstream, int upstreamPort, Predicate<String> reserved,
-         net.minecraft.server.dedicated.DedicatedServer server) throws Exception {
+         net.minecraft.server.dedicated.DedicatedServer server, Consumer<Difficulty> setDifficulty) throws Exception {
         Properties settings = Link.read(directory.resolve("server.properties"));
         int port = HostSetup.port(settings.getProperty("listenPort"));
         voicePort = settings.containsKey("voicePort") ? HostSetup.port(settings.getProperty("voicePort")) : 0;
         String password = settings.getProperty("password");
         invitations = new Invitations(directory.resolve("players.properties"));
         if (server != null) {
-            admin = new AdminGateway(server, directory, invitations);
+            admin = new AdminGateway(server, directory, invitations, setDifficulty);
         }
         KeyManagerFactory keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
         keys.init(HostSetup.keyStore(directory.resolve("server.p12"), password), password.toCharArray());
@@ -128,7 +130,11 @@ final class Host implements Closeable {
         String code = in.readUTF();
         String token = in.readUTF();
         try {
-            invitations.pair(name, code, token, reserved.test(name));
+            if (admin != null && code.matches("[a-f0-9]{24}")) {
+                invitations.claimAdministrator(name, code, token);
+            } else {
+                invitations.pair(name, code, token, reserved.test(name));
+            }
         } catch (IOException e) {
             out.writeBoolean(false);
             out.writeUTF(e.getMessage());

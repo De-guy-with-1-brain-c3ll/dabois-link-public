@@ -28,6 +28,7 @@ public final class HostSetup {
         Path serverFile = DIRECTORY.resolve("server.properties");
         Path certificateFile = DIRECTORY.resolve("server.p12");
         Properties server = Files.exists(serverFile) ? Link.read(serverFile) : new Properties();
+        String radminHost = radminAddress(server);
         String password = server.getProperty("password", Link.secret());
         server.setProperty("listenPort", Integer.toString(listenPort));
         server.setProperty("password", password);
@@ -67,6 +68,10 @@ public final class HostSetup {
             invite.setProperty("ztHost", overlay.host());
             invite.setProperty("ztPort", Integer.toString(listenPort));
         }
+        if (!radminHost.isEmpty()) {
+            invite.setProperty("radminHost", radminHost);
+            invite.setProperty("radminPort", Integer.toString(listenPort));
+        }
         Path source = Path.of(HostSetup.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         Path output = Path.of("dabois-link-friends.jar");
         Path temporary = Files.createTempFile(Path.of("."), "dabois-link-friends-", ".tmp");
@@ -103,6 +108,22 @@ public final class HostSetup {
             throw new IllegalArgumentException("Port must be between 1 and 65535.");
         }
         return port;
+    }
+
+    static String radminAddress(Properties properties) throws IOException {
+        String address = properties.getProperty("radminHost", "").strip();
+        if (address.isEmpty()) {
+            return address;
+        }
+        if (!address.matches("26(?:\\.(?:0|[1-9][0-9]{0,2})){3}")) {
+            throw new IOException("Radmin host must be a 26.x.x.x IPv4 address.");
+        }
+        for (String octet : address.split("\\.")) {
+            if (Integer.parseInt(octet) > 255) {
+                throw new IOException("Radmin host must be a 26.x.x.x IPv4 address.");
+            }
+        }
+        return address;
     }
 
     static KeyStore keyStore(Path path, String password) throws Exception {
