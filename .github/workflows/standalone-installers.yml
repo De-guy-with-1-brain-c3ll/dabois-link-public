@@ -1,0 +1,70 @@
+name: Publish standalone installers
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing draft release tag
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish-installers:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '25'
+      - name: Fetch and verify bundled dependencies
+        shell: pwsh
+        run: ./setup/windows-deps.ps1 -Destination build/windows-deps
+      - name: Build and verify the installers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./build.ps1 -PaperJar build/windows-deps/paper.jar
+          $gson = Get-ChildItem build/deps -Filter '*gson-*.jar' | Select-Object -First 1
+          if (!$gson) { throw 'Missing Gson dependency' }
+          $out = Join-Path $PWD 'build/standalone'
+          $params = @{
+            ModJar = 'build/dabois-link.jar'; PaperPlugin = 'build/dabois-link-paper.jar'; GsonJar = $gson.FullName
+            PaperRuntime = 'build/windows-deps/paper.jar'; PaperVoice = 'build/windows-deps/paper-voice.jar'
+            FabricBundle = 'build/windows-deps/fabric'; OutputDirectory = $out
+          }
+          ./setup/package.ps1 @params -StandaloneWizard
+          ./setup/package-portable.ps1 -Wizard "$out/DABOIS-Setup.jar" -OutputDirectory $out
+          ./setup/package.ps1 @params -WindowsRuntime 'build/windows-deps/runtime'
+          foreach ($role in 'Play','Host') {
+            $exe = Join-Path $out "DABOIS-$role-Windows.exe"
+            $log = Join-Path $out "$role-test.log"
+            $process = Start-Process -FilePath $exe -ArgumentList ('/verify "' + $log + '"') -PassThru -Wait -WindowStyle Hidden
+            if ($process.ExitCode -ne 0) { Get-Content -LiteralPath $log; throw "$role validation failed" }
+          }
+      - name: Publish the verified downloads
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+$') { throw 'Expected a semantic version tag' }
+          $files = @(Get-ChildItem build/standalone -File | Where-Object Extension -in '.exe','.command','.run' | Sort-Object Name)
+          if ($files.Count -ne 6) { throw 'Expected six installers' }
+          $checksums = foreach ($file in $files) {
+            (Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant() + '  ' + $file.Name
+          }
+          $checksums | Set-Content -Encoding ascii build/standalone/SHA256SUMS.txt
+          $files = @($files | Select-Object -ExpandProperty FullName) + @('build/standalone/SHA256SUMS.txt')
+          $draft = gh release view $env:RELEASE_TAG --json isDraft --repo $env:GITHUB_REPOSITORY | ConvertFrom-Json
+          if ($LASTEXITCODE -or !$draft.isDraft) { throw 'Expected an unpublished draft release' }
+          gh release upload $env:RELEASE_TAG @files --clobber --repo $env:GITHUB_REPOSITORY
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $published = gh release view $env:RELEASE_TAG --json assets --repo $env:GITHUB_REPOSITORY | ConvertFrom-Json
+          if ($LASTEXITCODE -or $published.assets.Count -ne 7) { throw 'Unexpected release asset count' }
+          gh release edit $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --draft=false --prerelease
+          exit $LASTEXITCODE
