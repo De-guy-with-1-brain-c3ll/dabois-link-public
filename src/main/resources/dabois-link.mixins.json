@@ -2,7 +2,7 @@
   "required": true,
   "package": "link.dabois.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["MultiplayerMixin"],
+  "client": ["MultiplayerMixin", "PauseHostingMixin", "IntegratedServerMixin", "LanPingerSocket"],
   "server": ["DedicatedServerMixin", "CommandsMixin"],
   "injectors": { "defaultRequire": 1 }
 }

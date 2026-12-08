@@ -17,6 +17,7 @@ public final class PairScreen extends Screen {
     private final Screen previous;
     private final Screen multiplayerParent;
     private EditBox code;
+    private EditBox worldInvite;
     private Button submit;
     private Component status = Component.literal("Enter the player or admin code from your host.");
     private boolean busy;
@@ -31,14 +32,21 @@ public final class PairScreen extends Screen {
     @Override
     protected void init() {
         String value = code == null ? "" : code.getValue();
-        code = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 - 16,
+        String link = worldInvite == null ? "" : worldInvite.getValue();
+        worldInvite = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 - 29,
+                210, 20, Component.literal("World invite")));
+        worldInvite.setMaxLength(1024);
+        worldInvite.setValue(link);
+        worldInvite.setHint(Component.literal("Paste world invite (optional)"));
+        code = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 + 1,
                 210, 20, Component.literal("Pairing code")));
         code.setMaxLength(24);
         code.setValue(value);
+        code.setHint(Component.literal("Pairing code"));
         submit = addRenderableWidget(Button.builder(Component.literal("Pair"), button -> pair())
-                .bounds(width / 2 - 105, height / 2 + 16, 100, 20).build());
+                .bounds(width / 2 - 105, height / 2 + 30, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Back"), button -> onClose())
-                .bounds(width / 2 + 5, height / 2 + 16, 100, 20).build());
+                .bounds(width / 2 + 5, height / 2 + 30, 100, 20).build());
         submit.active = !busy;
         setInitialFocus(code);
     }
@@ -50,12 +58,15 @@ public final class PairScreen extends Screen {
             return;
         }
         String name = minecraft.getUser().getName();
+        String worldLink = worldInvite.getValue();
+        Path game = minecraft.gameDirectory.toPath();
         busy = true;
         submit.active = false;
         status = Component.literal("Connecting…");
         Thread.startVirtualThread(() -> {
             try {
-                Guest.Invite invite = Guest.Invite.packaged();
+                WorldInvite hosted = worldLink.isBlank() ? null : WorldInvite.decode(worldLink);
+                Guest.Invite invite = hosted == null ? Guest.Invite.packaged() : hosted.connection();
                 configureOverlay(invite);
                 Path saved = storage(invite);
                 String token = Files.isRegularFile(saved) ? Link.read(saved).getProperty("token") : deviceToken;
@@ -63,6 +74,7 @@ public final class PairScreen extends Screen {
                     token = deviceToken;
                 }
                 Guest.request(invite, name, entered, token);
+                if (hosted != null) hosted.remember(game);
                 Guest.remember(invite, saved, token);
                 minecraft.execute(() -> {
                     busy = false;
@@ -84,15 +96,30 @@ public final class PairScreen extends Screen {
     }
 
     public static boolean addSavedServer(ServerList servers) {
+        boolean changed = false;
         try {
             Guest.Invite invite = Guest.Invite.packaged();
             configureOverlay(invite);
-            String address = Guest.resume(invite, storage(invite));
-            if (address == null || servers.get(address) != null) {
-                return false;
+            changed = add(servers, invite);
+        } catch (IOException | RuntimeException ignored) {
+            // A generic client can join a pasted single-player world invite.
+        }
+        try {
+            for (var invite : WorldInvite.saved(Minecraft.getInstance().gameDirectory.toPath())) {
+                changed |= add(servers, invite.connection());
             }
+        } catch (IOException ignored) {
+            // Keep valid existing entries even when the invite folder is unavailable.
+        }
+        if (changed) servers.save();
+        return changed;
+    }
+
+    private static boolean add(ServerList servers, Guest.Invite invite) {
+        try {
+            String address = Guest.resume(invite, storage(invite));
+            if (address == null || servers.get(address) != null) return false;
             servers.add(new ServerData(invite.name(), address, ServerData.Type.OTHER), false);
-            servers.save();
             return true;
         } catch (IOException | RuntimeException e) {
             return false;
@@ -107,14 +134,14 @@ public final class PairScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(font, title, width / 2, height / 2 - 63, 0xffffffff);
+        graphics.centeredText(font, title, width / 2, height / 2 - 69, 0xffffffff);
         graphics.centeredText(font, status.getString().length() > 85
                 ? status.getString().substring(0, 82) + "…" : status.getString(),
-                width / 2, height / 2 - 41, 0xffffffff);
+                width / 2, height / 2 - 47, 0xffffffff);
         String network = EmbeddedZeroTier.status();
         if (!network.isEmpty()) {
             graphics.centeredText(font, font.plainSubstrByWidth(network, width - 16),
-                    width / 2, height / 2 + 49, 0xffaaaaaa);
+                    width / 2, height / 2 + 61, 0xffaaaaaa);
         }
     }
 

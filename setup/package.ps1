@@ -106,7 +106,7 @@ foreach ($platform in 'Windows','Mac','Linux') {
         $readme = Join-Path $folder 'Read me.txt'
         $instructions = if ($role -eq 'client') {
             if ($PaperPlugin) {
-                "Extract this ZIP and open Play DABOIS. Set up Radmin and join your host's private network. Choose your host's invite JAR and an existing launcher or fresh HMCL. If your profile is in a custom place, click Find Minecraft. In Multiplayer, click Pair server and enter your player code."
+                "Extract this ZIP and open Play DABOIS. Choose an existing launcher or fresh HMCL. For a dedicated server, select your host's invite JAR if they supplied one. For a single-player hosted world, leave that field blank and paste the world invite in Multiplayer > Pair server. Join the host's private network first if they use Radmin."
             } else {
                 "Extract this ZIP and open Play DABOIS. Choose fresh HMCL or your existing launcher. Use the included invite if available, or select the JAR your host sent. Launch DABOIS-26.3-Fabric from your launcher. Internet access is needed to prepare a fresh game."
             }

@@ -5,6 +5,8 @@ import java.net.*;
 import java.nio.file.*;
 import java.security.MessageDigest;
 import java.security.cert.*;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.Semaphore;
 import javax.net.ssl.*;
@@ -49,9 +51,10 @@ final class Guest {
         }
     }
 
-    private static Session session;
+    private static final Map<String, Session> sessions = new HashMap<>();
 
     static synchronized String resume(Invite invite, Path file) throws IOException {
+        Session session = sessions.get(invite.fingerprint);
         if (session != null) {
             return session.address();
         }
@@ -65,6 +68,7 @@ final class Guest {
         }
         int port = HostSetup.port(paired.getProperty("port"));
         session = start(invite, token, port);
+        sessions.put(invite.fingerprint, session);
         return session.address();
     }
 
@@ -82,10 +86,11 @@ final class Guest {
     }
 
     static synchronized String remember(Invite invite, Path file, String token) throws IOException {
-        int port = session == null ? 0 : session.listener.getLocalPort();
+        Session session = sessions.remove(invite.fingerprint);
+        int port = session != null ? session.listener.getLocalPort()
+                : Files.isRegularFile(file) ? HostSetup.port(Link.read(file).getProperty("port")) : 0;
         if (session != null) {
             session.close();
-            session = null;
         }
         Session next = start(invite, token, port);
         Properties paired = new Properties();
@@ -97,7 +102,7 @@ final class Guest {
             next.close();
             throw e;
         }
-        session = next;
+        sessions.put(invite.fingerprint, next);
         return next.address();
     }
 

@@ -26,16 +26,44 @@ public final class HostSetup {
         }
         Link.secureDirectory(DIRECTORY);
         Path serverFile = DIRECTORY.resolve("server.properties");
-        Path certificateFile = DIRECTORY.resolve("server.p12");
         Properties server = Files.exists(serverFile) ? Link.read(serverFile) : new Properties();
         String radminHost = radminAddress(server);
+        String fingerprint = prepare(DIRECTORY, server, listenPort);
+        Properties invite = new Properties();
+        invite.setProperty("host", args[0]);
+        invite.setProperty("port", Integer.toString(publicPort));
+        invite.setProperty("name", name);
+        invite.setProperty("fingerprint", fingerprint);
+        if (server.getProperty("voicePort") != null) {
+            invite.setProperty("voicePort", Integer.toString(port(server.getProperty("voicePort"))));
+        }
+        EmbeddedZeroTier.Settings overlay = EmbeddedZeroTier.Settings.read(server);
+        if (overlay != null) {
+            invite.setProperty("ztNetwork", Long.toUnsignedString(overlay.network(), 16));
+            invite.setProperty("ztHost", overlay.host());
+            invite.setProperty("ztPort", Integer.toString(listenPort));
+        }
+        if (!radminHost.isEmpty()) {
+            invite.setProperty("radminHost", radminHost);
+            invite.setProperty("radminPort", Integer.toString(listenPort));
+        }
+        Path source = Path.of(HostSetup.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        Path output = Path.of("dabois-link-friends.jar");
+        writeInvite(source, output, invite);
+        System.out.println("Share " + output.toAbsolutePath() + " with players.");
+    }
+
+    static String prepare(Path directory, Properties server, int listenPort) throws Exception {
+        Link.secureDirectory(directory);
+        Path serverFile = directory.resolve("server.properties");
+        Path certificateFile = directory.resolve("server.p12");
         String password = server.getProperty("password", Link.secret());
         server.setProperty("listenPort", Integer.toString(listenPort));
         server.setProperty("password", password);
         Link.save(serverFile, server);
         if (Files.notExists(certificateFile)) {
-            Path temp = Files.createTempFile(DIRECTORY, "key-", ".password");
-            Path pending = DIRECTORY.resolve("server.pending.p12");
+            Path temp = Files.createTempFile(directory, "key-", ".password");
+            Path pending = directory.resolve("server.pending.p12");
             try {
                 Files.writeString(temp, password);
                 String keytool = Path.of(System.getProperty("java.home"), "bin",
@@ -54,26 +82,10 @@ public final class HostSetup {
             }
         }
         Certificate certificate = keyStore(certificateFile, password).getCertificate("server");
-        Properties invite = new Properties();
-        invite.setProperty("host", args[0]);
-        invite.setProperty("port", Integer.toString(publicPort));
-        invite.setProperty("name", name);
-        invite.setProperty("fingerprint", Link.HEX.formatHex(Link.digest(certificate.getEncoded())));
-        if (server.getProperty("voicePort") != null) {
-            invite.setProperty("voicePort", Integer.toString(port(server.getProperty("voicePort"))));
-        }
-        EmbeddedZeroTier.Settings overlay = EmbeddedZeroTier.Settings.read(server);
-        if (overlay != null) {
-            invite.setProperty("ztNetwork", Long.toUnsignedString(overlay.network(), 16));
-            invite.setProperty("ztHost", overlay.host());
-            invite.setProperty("ztPort", Integer.toString(listenPort));
-        }
-        if (!radminHost.isEmpty()) {
-            invite.setProperty("radminHost", radminHost);
-            invite.setProperty("radminPort", Integer.toString(listenPort));
-        }
-        Path source = Path.of(HostSetup.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        Path output = Path.of("dabois-link-friends.jar");
+        return Link.HEX.formatHex(Link.digest(certificate.getEncoded()));
+    }
+
+    private static void writeInvite(Path source, Path output, Properties invite) throws IOException {
         Path temporary = Files.createTempFile(Path.of("."), "dabois-link-friends-", ".tmp");
         try {
             try (JarFile input = new JarFile(source.toFile());
@@ -99,7 +111,6 @@ public final class HostSetup {
         } finally {
             Files.deleteIfExists(temporary);
         }
-        System.out.println("Share " + output.toAbsolutePath() + " with players.");
     }
 
     static int port(String value) {

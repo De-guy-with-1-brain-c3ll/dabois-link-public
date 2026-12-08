@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Download DABOIS Link and set up Minecraft multiplayer with a pairing code.">
+  <title>DABOIS Link — Minecraft multiplayer setup</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="shell topbar">
+    <a class="brand" href="./">DABOIS<span> Link</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#play">Play</a><a href="#world">Host a world</a><a href="#server">Host a server</a>
+      <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public">GitHub ↗</a>
+    </nav>
+  </header>
+  <main class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="platform">Minecraft Java 26.3 · Fabric client · Paper server</p>
+        <h1 id="title">Play Minecraft<br>with your friends.</h1>
+        <p class="intro">Open a single-player world to friends or run a dedicated server. Pair once and find the world again in Multiplayer.</p>
+        <a class="button" href="#downloads">Get DABOIS Link ↓</a>
+      </div>
+      <div class="quick" aria-label="Select how you want to play">
+        <a href="#play"><span>Joining friends</span><small>Install the client and enter a code</small><b aria-hidden="true">↗</b></a>
+        <a href="#world"><span>Hosting from Minecraft</span><small>Share the world you’re playing in</small><b aria-hidden="true">↗</b></a>
+        <a href="#server"><span>Running a dedicated server</span><small>Keep a world up when you leave</small><b aria-hidden="true">↗</b></a>
+      </div>
+    </section>
+
+    <section id="downloads">
+      <h2>Downloads</h2>
+      <p>These downloads are for the 0.8.0 prerelease. The new single-player host flow has passed local tests. A two-player in-game session is still unverified.</p>
+      <div class="downloads">
+        <div class="panel"><h3>Play installer</h3><div class="links">
+          <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Play-Windows.zip">Windows</a>
+          <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Play-Mac.zip">Mac</a>
+          <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Play-Linux.zip">Linux</a>
+        </div></div>
+        <div class="panel"><h3>Paper server installer</h3><div class="links">
+          <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Host-Windows.zip">Windows</a>
+          <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Host-Linux.zip">Linux</a>
+        </div></div>
+      </div>
+      <p class="small">Already using Fabric 26.3? Install the <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/dabois-link.jar">Fabric mod JAR</a> in your profile’s <code>mods</code> folder. <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/tag/v0.8.0">Release notes and checksums</a></p>
+    </section>
+
+    <section id="play">
+      <h2>Join a friend</h2>
+      <ol>
+        <li><strong>Extract the Play ZIP.</strong> Open <b>Play DABOIS.cmd</b> on Windows, <b>Play DABOIS.command</b> on Mac, or <b>Play DABOIS.sh</b> on Linux.</li>
+        <li><strong>Choose a launcher.</strong> Use your existing Minecraft launcher, or choose a fresh HMCL installation. If your game is in an unusual folder, click <b>Find Minecraft</b> or <b>Browse</b>. Use <b>Create an importable launcher profile</b> if your launcher manages separate instances.</li>
+        <li><strong>Check what the host sent you.</strong> For a dedicated server, select its invite JAR in Setup. For a single-player world, leave the JAR field blank and keep the text invite handy. If the host uses Radmin, use <b>Set up Radmin</b> and join their private network before connecting.</li>
+        <li><strong>Pair in Minecraft.</strong> Launch the Fabric 26.3 profile. Open <b>Multiplayer → Pair server</b>. Paste the text invite if you received one, enter the four-digit code, and click <b>Pair</b>. The server is saved for next time.</li>
+      </ol>
+    </section>
+
+    <section id="world">
+      <h2>Host your single-player world</h2>
+      <ol>
+        <li><strong>Install the Play build</strong> and open your world in Fabric 26.3.</li>
+        <li><strong>Press Esc → Host World.</strong> Use an address your friends can reach. Use your local address on the same Wi-Fi, your Radmin address on a shared Radmin network, or a public address with the selected TCP port forwarded to your computer.</li>
+        <li><strong>Start hosting.</strong> Click <b>Copy world invite</b> and <b>Copy pairing code</b>. Send both to your friends. Keep playing while they join.</li>
+        <li><strong>End the session.</strong> Select <b>Stop hosting</b> or close the world. Use the same address and port next time so existing paired players can use their saved entry.</li>
+      </ol>
+    </section>
+
+    <section id="server">
+      <h2>Run a dedicated Paper server</h2>
+      <ol>
+        <li><strong>Connect your host to Radmin.</strong> Start the Host installer on Windows or Linux. Use <b>Set up Radmin</b> if needed and create or join a private network. Approve the system adapter prompt when requested. The bundled setup path uses the Apple Silicon client on Mac and OpenRad on x86-64 Linux.</li>
+        <li><strong>Install and start.</strong> Choose a new server folder. Check the detected Radmin address, read and accept the Minecraft EULA, then select <b>Install</b>. Setup downloads Paper and opens the server window.</li>
+        <li><strong>Invite your players.</strong> Send the <code>dabois-link-friends.jar</code> from your new server folder, the player code in the server window, and the private Radmin network details.</li>
+        <li><strong>Pair yourself as admin.</strong> Enter the one-time admin code in Minecraft’s <b>Pair server</b> screen. Open <b>Server Admin</b> to manage the server. Keep the admin code private.</li>
+      </ol>
+      <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public#manual-fabric-host-setup">Manual Fabric server setup ↗</a>
+    </section>
+
+    <section id="help" class="panel help">
+      <h2>Connection and updates</h2>
+      <details><summary>My friend can’t reach the world</summary><p>Check that the host is still playing with hosting enabled. Everyone needs a reachable route. For Radmin, confirm both devices are in the same private network. Router and ISP restrictions can prevent direct public connections.</p></details>
+      <details><summary>The pairing code expired</summary><p>For an open world, click <b>Copy pairing code</b> in Host World. On a dedicated server, click <b>Player code</b> in the server window. Existing paired devices can keep using their saved entry.</p></details>
+      <details><summary>How do I update?</summary><p>Players use <b>Multiplayer → Mod updates</b>. Dedicated server admins use <b>Server Admin → Updates</b>. Restart Minecraft or the dedicated server after staging the update.</p></details>
+    </section>
+  </main>
+  <footer class="shell footer"><span>DABOIS Link</span><a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public">Source on GitHub ↗</a></footer>
+</body>
+</html>

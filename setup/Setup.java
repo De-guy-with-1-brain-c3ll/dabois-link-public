@@ -86,7 +86,7 @@ public final class Setup {
         }
         addField(form, server ? "New server folder" : "Launcher or game folder", location, () -> choose(location, true));
         addField(form, server ? (includesPaper() ? "Radmin address" : "Address players can reach")
-                        : "DABOIS invite JAR from your host",
+                        : "Dedicated server invite JAR (optional)",
                 connection, server ? (includesPaper() ? () -> connection.setText(radminAddress()) : null)
                         : () -> choose(connection, false));
         if (server) {
@@ -336,7 +336,7 @@ public final class Setup {
         if (server && includesPaper() && connection.getText().isBlank()) {
             connection.setText(radminAddress());
         }
-        if (location.getText().isBlank() || (connection.getText().isBlank() && (server || !bundledInvite()))
+        if (location.getText().isBlank() || (connection.getText().isBlank() && server)
                 || (server && !agreement.isSelected())) {
             message(server ? "Choose a server folder, enter an address, and accept the EULA."
                     : "Choose your HMCL folder and the invite JAR your host sent you.");
@@ -363,7 +363,7 @@ public final class Setup {
                 if (!input.isEmpty()) return installPlayer(destination, Path.of(input), fresh);
                 Path included = Files.createTempFile("dabois-invite-", ".jar");
                 try {
-                    payload("client-invite.jar", included);
+                    payload(bundledInvite() ? "client-invite.jar" : "server-mod.jar", included);
                     return installPlayer(destination, included, fresh);
                 } finally {
                     Files.deleteIfExists(included);
@@ -700,7 +700,7 @@ public final class Setup {
             return instance;
         }
         try (JarFile jar = new JarFile(invite.toFile())) {
-            if (jar.getJarEntry(INVITE) == null || jar.getJarEntry("fabric.mod.json") == null) {
+            if (jar.getJarEntry("fabric.mod.json") == null) {
                 throw new IOException("That file is not a DABOIS invite JAR.");
             }
             try (InputStream in = jar.getInputStream(jar.getJarEntry("fabric.mod.json"))) {

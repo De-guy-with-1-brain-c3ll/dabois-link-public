@@ -1,5 +1,7 @@
 # DABOIS Link
 
+[Download and follow the step-by-step setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/).
+
 DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A host-specific invite and a four-digit player code add a saved Multiplayer entry. A separate one-time admin code unlocks the in-game server dashboard.
 
 ## Get started
@@ -20,6 +22,10 @@ DABOIS Link checks this repository’s releases when Minecraft or the server sta
 The updater verifies the published GitHub asset digest and the Minecraft version before it stages a replacement. If the GitHub API is rate-limited, it uses the public release feed and the release’s `SHA256SUMS.txt` asset. Installing a server update requires the Paper plugin in `plugins/dabois-link-paper.jar` or the dedicated Fabric mod in `mods/dabois-link.jar`. Paper, Java, the launcher, and the VPN client have their own update paths.
 
 ## DAB013 protocol
+
+### Host a single-player world
+
+Install DABOIS Link in the host and players’ Fabric 26.3 profiles. In a single-player world, open the pause menu and select **Host World**. Choose an address friends can reach over LAN, Radmin, or a forwarded port. Share **Copy world invite** and the four-digit player code. Guests paste the invite under **Multiplayer → Pair server**, enter the code, and select **Pair**. The world appears in their saved Multiplayer list. Reuse the same address and port the next time you host. To close the connection, select **Stop hosting** or quit the world.
 
 DAB013 is the connection protocol used by current DABOIS Link clients. It negotiates a six-byte preamble over pinned TLS before sending pairing, gameplay, voice, or administrator messages. The same listener also accepts the original DAB2 preamble and requests. Existing invites and device pairings work with both. Current clients can use DAB2 on older servers.
 

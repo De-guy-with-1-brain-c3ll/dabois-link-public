@@ -14,6 +14,18 @@ public final class LinkTest {
             return;
         }
         Guest.Invite invite = Guest.Invite.packaged();
+        Path game = Files.createTempDirectory(Path.of("."), "world-invites-");
+        var firstWorld = new WorldInvite("127.0.0.1", invite.port(), "First world", "1".repeat(64));
+        var secondWorld = new WorldInvite("127.0.0.1", invite.port(), "Second world", "2".repeat(64));
+        firstWorld.remember(game);
+        secondWorld.remember(game);
+        check(WorldInvite.saved(game).equals(java.util.List.of(firstWorld, secondWorld)), "World invites did not round-trip");
+        Path firstPair = game.resolve("first.properties");
+        Path secondPair = game.resolve("second.properties");
+        String firstAddress = Guest.remember(firstWorld.connection(), firstPair, Link.secret());
+        String secondAddress = Guest.remember(secondWorld.connection(), secondPair, Link.secret());
+        check(!firstAddress.equals(secondAddress), "Worlds shared a client listener");
+        check(Guest.resume(firstWorld.connection(), firstPair).equals(firstAddress), "First world lost its saved entry");
         try (ServerSocket upstream = new ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"));
              Host host = new Host(HostSetup.DIRECTORY, "127.0.0.1", upstream.getLocalPort(),
                      name -> name.equalsIgnoreCase("Operator"))) {
