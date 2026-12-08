@@ -10,7 +10,8 @@ param(
     [string]$WindowsRuntime,
     [string]$PaperRuntime,
     [string]$PaperVoice,
-    [string]$FabricBundle
+    [string]$FabricBundle,
+    [ValidateSet('Play','Host')] [string[]]$WindowsRole = @('Play','Host')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -87,7 +88,7 @@ if ($WindowsRuntime) {
     $runtime = (Resolve-Path -LiteralPath $WindowsRuntime).Path
     if (!(Test-Path -LiteralPath (Join-Path $runtime 'bin/javaw.exe'))) { throw 'The bundled Windows Java runtime is missing.' }
     $csc = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-    foreach ($role in 'Play','Host') {
+    foreach ($role in $WindowsRole) {
         $selfExtract = New-Item -ItemType Directory -Path (Join-Path $stage "exe-$role")
         Copy-Item -Recurse -LiteralPath $runtime -Destination (Join-Path $selfExtract.FullName 'runtime')
         $jar = if ($role -eq 'Play') { $clientWizard } else { $wizard }

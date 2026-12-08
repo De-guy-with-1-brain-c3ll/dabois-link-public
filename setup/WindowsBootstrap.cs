@@ -23,19 +23,36 @@ internal static class WindowsBootstrap
             var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dabois", "Setup");
             Directory.CreateDirectory(root);
             var installed = Path.Combine(root, key);
-            if (!Directory.Exists(installed))
+            var ready = Path.Combine(installed, "ready");
+            using (var gate = new System.Threading.Mutex(false, "Local\\DaboisSetup-" + key))
             {
-                var scratch = Path.Combine(root, Guid.NewGuid().ToString("N"));
-                Directory.CreateDirectory(scratch);
+                try { gate.WaitOne(); }
+                catch (System.Threading.AbandonedMutexException) { }
                 try
                 {
-                    using (var bundle = assembly.GetManifestResourceStream("DABOIS.Payload"))
-                    using (var zip = new ZipArchive(bundle, ZipArchiveMode.Read))
-                        zip.ExtractToDirectory(scratch);
-                    try { Directory.Move(scratch, installed); }
-                    catch (IOException) { if (!Directory.Exists(installed)) throw; }
+                    if (!File.Exists(ready))
+                    {
+                        Directory.CreateDirectory(installed);
+                        using (var bundle = assembly.GetManifestResourceStream("DABOIS.Payload"))
+                        using (var zip = new ZipArchive(bundle, ZipArchiveMode.Read))
+                        {
+                            foreach (var entry in zip.Entries)
+                            {
+                                var target = Path.GetFullPath(Path.Combine(installed, entry.FullName));
+                                if (!target.StartsWith(installed + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                                    throw new IOException("Invalid installer file path.");
+                                if (entry.Name.Length == 0) Directory.CreateDirectory(target);
+                                else
+                                {
+                                    Directory.CreateDirectory(Path.GetDirectoryName(target));
+                                    entry.ExtractToFile(target, true);
+                                }
+                            }
+                        }
+                        File.WriteAllText(ready, key);
+                    }
                 }
-                finally { if (Directory.Exists(scratch)) Directory.Delete(scratch, true); }
+                finally { gate.ReleaseMutex(); }
             }
 #if HOST
             const string role = "quick-server";

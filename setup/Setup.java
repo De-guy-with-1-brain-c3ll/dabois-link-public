@@ -207,25 +207,22 @@ public final class Setup {
                     if (address.isEmpty()) address = localAddress();
                     return installServer(host, address, 25576, true);
                 }
-                Path root = defaultGame(home);
-                if (gameFolder(root) == null) root = discoverGames().stream().findFirst().orElse(root);
+                Set<Path> detected = discoverGames();
                 Path invite = Files.createTempFile("dabois-quick-", ".jar");
                 try {
                     payload(bundledInvite() ? "client-invite.jar" : "server-mod.jar", invite);
                     if (Files.isRegularFile(home.resolve("DABOIS Launcher/HMCL.jar"))) {
                         Path launcher = home.resolve("DABOIS Launcher");
-                        installClient(launcher.resolve(".minecraft"), invite);
-                        openHmcl(launcher);
-                        return launcher;
+                        detected.add(launcher.resolve(".minecraft"));
                     }
-                    if (gameFolder(root) != null) return installClient(root, invite);
+                    if (!detected.isEmpty()) return installSelectedProfile(ui.frame, detected, invite);
                     if (officialWindowsLauncherInstalled(home)) {
                         Path official = Path.of(System.getenv("APPDATA"), ".minecraft");
                         Files.createDirectories(official);
                         if (officialProfiles(official) == null) {
                             Files.writeString(official.resolve("launcher_profiles.json"), "{\"profiles\":{},\"version\":3}", StandardOpenOption.CREATE_NEW);
                         }
-                        return installClient(official, invite);
+                        return installSelectedProfile(ui.frame, Set.of(official), invite);
                     }
                     if (managedWindowsLauncherInstalled()) {
                         Path pack = home.resolve("DABOIS.mrpack");
@@ -274,6 +271,80 @@ public final class Setup {
         Object[] choices = {"Continue", "No"};
         return JOptionPane.showOptionDialog(parent, message, "DABOIS Setup", JOptionPane.DEFAULT_OPTION,
                 JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]) == 0;
+    }
+
+    private record PlayProfile(String label, Path root, Path modsFolder) {
+        @Override public String toString() { return label; }
+    }
+
+    private static Path installSelectedProfile(Component parent, Set<Path> roots, Path invite) throws Exception {
+        var choices = playProfiles(roots);
+        if (choices.isEmpty()) throw new IOException("No compatible game folder could be prepared.");
+        var selected = new java.util.concurrent.atomic.AtomicReference<PlayProfile>();
+        SwingUtilities.invokeAndWait(() -> selected.set((PlayProfile) JOptionPane.showInputDialog(parent,
+                "Choose a Fabric 26.3 profile, or create a new DABOIS profile.", "Choose Minecraft profile",
+                JOptionPane.QUESTION_MESSAGE, null, choices.toArray(), choices.getFirst())));
+        PlayProfile profile = selected.get();
+        if (profile == null) return null;
+        if (profile.modsFolder == null) return installClient(profile.root, invite);
+        Path mods = Files.createDirectories(profile.modsFolder.resolve("mods"));
+        installMod(invite, mods.resolve("DABOIS-Link.jar"));
+        payload("voice.jar", mods.resolve("voicechat-fabric-2.6.27+26.3.jar"));
+        return profile.modsFolder;
+    }
+
+    private static java.util.List<PlayProfile> playProfiles(Set<Path> roots) throws IOException {
+        var choices = new ArrayList<PlayProfile>();
+        var seen = new LinkedHashSet<Path>();
+        for (Path root : roots) {
+            Path managed = compatibleInstance(root);
+            if (managed != null && seen.add(managed.toAbsolutePath().normalize())) {
+                choices.add(new PlayProfile(root.getFileName() + " · " + managed, root, managed));
+                continue;
+            }
+            Path official = officialProfiles(root);
+            if (official != null) {
+                var profiles = JsonParser.parseString(Files.readString(official)).getAsJsonObject().getAsJsonObject("profiles");
+                if (profiles != null) for (var entry : profiles.entrySet()) {
+                    if (!entry.getValue().isJsonObject()) continue;
+                    var profile = entry.getValue().getAsJsonObject();
+                    String version = optional(profile, "lastVersionId", "");
+                    if (!fabricVersion(root, version)) continue;
+                    String custom = optional(profile, "gameDir", "");
+                    Path game = custom.isBlank() ? root : root.resolve(custom).normalize();
+                    String label = optional(profile, "name", version) + " (Minecraft Launcher) · " + game;
+                    choices.add(new PlayProfile(label, root, game));
+                }
+            } else if (Files.isDirectory(root.resolve("versions"))) {
+                try (var versions = Files.list(root.resolve("versions"))) {
+                    for (Path version : versions.filter(Files::isDirectory).sorted().toList()) {
+                        String name = version.getFileName().toString();
+                        if (fabricVersion(root, name)) choices.add(new PlayProfile(name + " (HMCL) · " + version, root, version));
+                    }
+                }
+            }
+            if (official != null || Files.isDirectory(root.resolve("versions"))) {
+                choices.add(new PlayProfile("Create a new DABOIS profile · " + root, root, null));
+            }
+        }
+        return choices;
+    }
+
+    private static String optional(JsonObject object, String key, String fallback) {
+        var entry = object.get(key);
+        return entry != null && entry.isJsonPrimitive() ? entry.getAsString() : fallback;
+    }
+
+    private static boolean fabricVersion(Path root, String id) {
+        if (!id.matches("[A-Za-z0-9._+ -]{1,120}") || id.equals(".") || id.equals("..")) return false;
+        try {
+            Path metadata = root.resolve("versions").resolve(id).resolve(id + ".json");
+            var profile = JsonParser.parseString(Files.readString(metadata)).getAsJsonObject();
+            return GAME.equals(optional(profile, "inheritsFrom", ""))
+                    && optional(profile, "mainClass", "").contains("fabricmc");
+        } catch (IOException | RuntimeException e) {
+            return id.startsWith("fabric-loader-") && id.endsWith("-" + GAME);
+        }
     }
 
     private static boolean officialWindowsLauncherInstalled(Path home) {
