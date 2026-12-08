@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Download DABOIS Link and set up Minecraft multiplayer with a pairing code.">
-  <title>DABOIS Link — Minecraft multiplayer setup</title>
+  <meta name="description" content="Install DABOIS Link, pair once, and join your friends from Minecraft’s Multiplayer list.">
+  <title>DABOIS Link — Install once. Play together.</title>
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
@@ -19,14 +19,15 @@
     <section class="hero" aria-labelledby="title">
       <div>
         <p class="platform">Minecraft Java 26.3 · Fabric client · Paper server</p>
-        <h1 id="title">Play Minecraft<br>with your friends.</h1>
-        <p class="intro">Open a single-player world to friends or run a dedicated server. Pair once and find the world again in Multiplayer.</p>
-        <a class="button" href="#downloads">Get DABOIS Link ↓</a>
+        <h1 id="title">Install once.<br>Play together.</h1>
+        <p class="intro">Pick your Minecraft profile, paste your friend’s invite, and enter their code. After pairing, join from the same saved Multiplayer entry whenever the host is online.</p>
+        <a class="button" href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.2/DABOIS-Play-Windows.exe">Download for Windows ↓</a>
+        <a class="alt-download" href="#downloads">All downloads</a>
       </div>
       <div class="quick" aria-label="Select how you want to play">
-        <a href="#play"><span>Joining friends</span><small>Install the client and enter a code</small><b aria-hidden="true">↗</b></a>
-        <a href="#world"><span>Hosting from Minecraft</span><small>Share the world you’re playing in</small><b aria-hidden="true">↗</b></a>
-        <a href="#server"><span>Running a dedicated server</span><small>Keep a world up when you leave</small><b aria-hidden="true">↗</b></a>
+        <a href="#play"><span>One Windows download</span><small>Setup bundles Java and detects your launcher</small><b aria-hidden="true">↗</b></a>
+        <a href="#world"><span>Host while you play</span><small>Open a world and copy the invite from Minecraft</small><b aria-hidden="true">↗</b></a>
+        <a href="#server"><span>Start a dedicated server</span><small>Open the installer and share the invite it creates</small><b aria-hidden="true">↗</b></a>
       </div>
     </section>
 
@@ -49,16 +50,24 @@
 
     <section id="play">
       <h2>Join a friend</h2>
+      <div class="steps-layout">
       <ol>
         <li><strong>Run the Play installer.</strong> On Windows, open <b>DABOIS-Play-Windows.exe</b> and choose the Fabric 26.3 profile you want to use, or create a new DABOIS profile. If setup finds no launcher, choose <b>Continue</b> to install HMCL or <b>No</b> to exit. On Mac or Linux, extract the ZIP and open <b>Play DABOIS.command</b> or <b>Play DABOIS.sh</b>.</li>
         <li><strong>Open the prepared Fabric profile.</strong> On Mac or Linux, the wizard can also find portable installs or export a profile for an instance-based launcher.</li>
         <li><strong>Keep the host’s text invite handy.</strong> The Windows EXE works with a text invite for a dedicated server or a single-player world. Older dedicated servers may provide a friends JAR to install in the Fabric profile’s <code>mods</code> folder. Join the host’s private network before connecting if they use Radmin.</li>
         <li><strong>Pair in Minecraft.</strong> Launch the Fabric 26.3 profile. Open <b>Multiplayer → Pair server</b>. Paste the text invite if you received one, enter the four-digit code, and click <b>Pair</b>. The server is saved for next time.</li>
       </ol>
+      <figure class="screenshot">
+        <a href="screenshots/windows-play.png"><img src="screenshots/windows-play.png" alt="The Windows Play installer offers a detected Fabric profile and a profile picker." loading="lazy"></a>
+        <figcaption>Windows Play setup. Pick the Fabric profile you want to use, then click <strong>OK</strong>. The screenshot uses example profiles.</figcaption>
+      </figure>
+      </div>
+      <div class="in-game" aria-label="What to click in Minecraft"><strong>In Minecraft</strong><span>Multiplayer</span><span>Pair server</span><span>Paste invite and code</span><span>Pair</span></div>
     </section>
 
     <section id="world">
       <h2>Host your single-player world</h2>
+      <p>Start from the world you already play. Your friends get an invite, and you stay in the game.</p>
       <ol>
         <li><strong>Install the Play build</strong> and open your world in Fabric 26.3.</li>
         <li><strong>Press Esc → Host World.</strong> Use an address your friends can reach. Use your local address on the same Wi-Fi, your Radmin address on a shared Radmin network, or a public address with the selected TCP port forwarded to your computer.</li>
@@ -69,12 +78,18 @@
 
     <section id="server">
       <h2>Run a dedicated Paper server</h2>
+      <div class="steps-layout">
       <ol>
         <li><strong>Choose a network.</strong> The Windows EXE uses the active Radmin address when available and otherwise uses your local network. For friends outside your home, join a shared Radmin network before setting up the server. The Linux wizard includes a Radmin setup button.</li>
         <li><strong>Install and start.</strong> On Windows, run <b>DABOIS-Host-Windows.exe</b> and select <b>Continue</b> if you accept the Minecraft EULA. Setup creates the server folder and opens the server window. On Linux, follow the wizard.</li>
         <li><strong>Invite your players.</strong> On Windows, click <b>Copy invite</b> and send the text and player code. Guests paste both under <b>Multiplayer → Pair server</b>. With the Linux 0.8.0 installer, share <code>dabois-link-friends.jar</code> from the server folder and the player code. Share the private Radmin network details if you use Radmin.</li>
         <li><strong>Pair yourself as admin.</strong> Enter the one-time admin code in Minecraft’s <b>Pair server</b> screen. Open <b>Server Admin</b> to manage the server. Keep the admin code private.</li>
       </ol>
+      <figure class="screenshot">
+        <a href="screenshots/windows-host.png"><img src="screenshots/windows-host.png" alt="The Windows Host installer offers Continue and No at the Minecraft EULA prompt." loading="lazy"></a>
+        <figcaption>Windows Host setup. Choose <strong>Continue</strong> after accepting the EULA. The installer prepares Paper and opens the server window.</figcaption>
+      </figure>
+      </div>
       <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public#manual-fabric-host-setup">Manual Fabric server setup ↗</a>
     </section>
 
