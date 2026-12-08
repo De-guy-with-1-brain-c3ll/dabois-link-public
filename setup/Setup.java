@@ -155,6 +155,7 @@ public final class Setup {
     }
 
     public static void main(String[] args) {
+        applyTheme();
         if (args.length == 1 && args[0].equals("--verify")) {
             for (String file : new String[]{"server-mod.jar", "voice.jar", "hmcl.jar"}) {
                 if (Setup.class.getResource("/payload/" + file) == null) throw new IllegalStateException("Missing " + file);
@@ -184,6 +185,26 @@ public final class Setup {
             return;
         }
         SwingUtilities.invokeLater(() -> new Setup(args.length == 1 && args[0].equals("server")));
+    }
+
+    private static void applyTheme() {
+        Color background = new Color(0x101612);
+        Color panel = new Color(0x19221a);
+        Color text = new Color(0xf2f6ee);
+        Color accent = new Color(0xc3f77e);
+        try { UIManager.setLookAndFeel("javax.swing.plaf.nimbus.NimbusLookAndFeel"); }
+        catch (ReflectiveOperationException | UnsupportedLookAndFeelException ignored) { }
+        UIManager.put("control", panel);
+        UIManager.put("nimbusBase", new Color(0x354638));
+        UIManager.put("nimbusLightBackground", background);
+        UIManager.put("text", text);
+        UIManager.put("Label.foreground", text);
+        UIManager.put("OptionPane.messageForeground", text);
+        UIManager.put("Panel.background", background);
+        UIManager.put("nimbusSelectionBackground", new Color(0x476039));
+        UIManager.put("nimbusFocus", accent);
+        UIManager.put("TextArea.background", panel);
+        UIManager.put("TextArea.foreground", text);
     }
 
     private static void quickSetup(boolean server) {
@@ -368,7 +389,7 @@ public final class Setup {
     }
 
     private static void openHmcl(Path launcher) throws IOException {
-        Path fx = Path.of(System.getProperty("java.home")).resolve("fx");
+        Path fx = Path.of(System.getProperty("dabois.fx", Path.of(System.getProperty("java.home"), "fx").toString()));
         if (Files.isDirectory(fx)) {
             process(launcher, "--module-path", fx.toString(), "--add-modules", "javafx.controls,javafx.fxml,javafx.web,javafx.swing",
                     "-Dhmcl.dir=" + launcher.resolve(".hmcl"), "-jar", "HMCL.jar");

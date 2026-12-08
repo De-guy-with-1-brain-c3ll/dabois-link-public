@@ -11,7 +11,8 @@ param(
     [string]$PaperRuntime,
     [string]$PaperVoice,
     [string]$FabricBundle,
-    [ValidateSet('Play','Host')] [string[]]$WindowsRole = @('Play','Host')
+    [ValidateSet('Play','Host')] [string[]]$WindowsRole = @('Play','Host'),
+    [switch]$StandaloneWizard
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,7 +36,7 @@ Copy-Item -LiteralPath $ModJar -Destination (Join-Path $payload 'server-mod.jar'
 if ($PaperPlugin) {
     Copy-Item -LiteralPath $PaperPlugin -Destination (Join-Path $payload 'paper-plugin.jar')
 }
-if ($WindowsRuntime) {
+if ($WindowsRuntime -or $StandaloneWizard) {
     if (!$PaperPlugin -or !$PaperRuntime -or !$PaperVoice -or !$FabricBundle) { throw 'Windows installers require the bundled Paper and Fabric dependencies.' }
     if ((Get-FileHash -LiteralPath $PaperRuntime).Hash -ine '2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364' -or
         (Get-FileHash -Algorithm SHA512 -LiteralPath $PaperVoice).Hash -ine '9d55c64e79289da87b6c51295124477b4061f5820bd68370c1f6b82137c7ca19d5db7bc05828f12091f23c6ddf1b328b8c5018d4df85fa7c3ddacc6f8f114abe') { throw 'A bundled server dependency failed verification.' }
@@ -82,6 +83,11 @@ if ($FriendsJar) {
     Copy-Item -LiteralPath $FriendsJar -Destination (Join-Path $payload 'client-invite.jar')
     & jar --update --file $clientWizard -C $classes payload/client-invite.jar
     if ($LASTEXITCODE) { throw 'Could not include your server invite in the player installer.' }
+}
+
+if ($StandaloneWizard) {
+    Copy-Item -LiteralPath $clientWizard -Destination (Join-Path $output 'DABOIS-Setup.jar') -Force
+    return
 }
 
 if ($WindowsRuntime) {

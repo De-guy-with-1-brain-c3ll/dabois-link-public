@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)] [string]$Destination)
+param([Parameter(Mandatory)] [string]$Destination, [switch]$SkipWindowsRuntime)
 
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Destination | Out-Null
@@ -44,6 +44,7 @@ foreach ($lib in $profile.libraries) {
     Download-Checked $url "$fabric/libraries/$relative" $sha SHA1
 }
 
+if ($SkipWindowsRuntime) { return }
 $runtime = "$root/runtime"
 if (!(Test-Path -LiteralPath "$runtime/bin/javaw.exe")) {
     $jlink = (Get-Command jlink -ErrorAction Stop).Source
