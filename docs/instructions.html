@@ -7,6 +7,7 @@
   <title>Setup guide — DABOIS Link</title>
   <link rel="stylesheet" href="site.css">
   <script src="site.js" defer></script>
+  <script src="folder-check.js" defer></script>
 </head>
 <body>
   <canvas class="triangle-grid" aria-hidden="true"></canvas>
@@ -22,18 +23,42 @@
     <section id="player">
       <h2>Install the mod and join a friend</h2>
       <ol>
-        <li><strong>Choose your profile.</strong> Use Minecraft Java 26.3 with Fabric Loader 0.20.1 or later. If you need a profile, use your launcher’s Fabric option or <a href="https://fabricmc.net/use/installer/">Fabric’s setup tool</a> for the official launcher.</li>
-        <li><strong>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar">dabois-link.jar</a>.</strong> Leave it as a JAR.</li>
-        <li><strong>Open that profile’s game folder.</strong> In HMCL or another launcher that manages separate instances, open the folder for the exact profile you play. Open or create its <code>mods</code> folder, then drag the JAR into it. If you’re upgrading, replace the older DABOIS Link JAR.</li>
+        <li><strong>Use Minecraft Java 26.3 with Fabric Loader 0.20.1 or later.</strong> If you only have regular Minecraft, <a href="#fabric">install Fabric first</a>.</li>
+        <li><strong>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar">dabois-link.jar</a>.</strong> Keep it as a JAR.</li>
+        <li><strong>Drag the JAR into <code>mods</code>.</strong> Open the <a href="#mods-folder">game folder for your Fabric profile</a>. If there is no <code>mods</code> folder, create it there. Replace any older DABOIS Link JAR in that folder.</li>
         <li><strong>Launch the Fabric profile and pair.</strong> Open <b>Multiplayer → Pair server</b>, paste your friend’s invite, enter their four-digit code, and click <b>Pair</b>. The server is saved in Multiplayer. For a Radmin invite, join the host’s private Radmin network first.</li>
       </ol>
-      <h3>Default game folders in the official launcher</h3>
-      <div class="os-grid">
-        <article class="panel"><h3>Windows</h3><p>Paste this into File Explorer’s address bar.</p><code>%APPDATA%\.minecraft</code></article>
-        <article class="panel"><h3>macOS</h3><p>In Finder, press <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> and enter this path.</p><code>~/Library/Application Support/minecraft</code></article>
-        <article class="panel"><h3>Linux</h3><p>Open your home folder and show hidden files.</p><code>~/.minecraft</code></article>
+    </section>
+    <section id="mods-folder">
+      <h2>Find the mods folder</h2>
+      <p><strong>Minecraft Launcher.</strong> Open <b>Java Edition → Installations</b>. Find your Fabric profile and click its folder icon. If you set a custom <b>Game Directory</b>, use the folder that opens.</p>
+      <p><strong>HMCL.</strong> Select your Fabric instance and open <b>Game Management → Mod Management</b>. Use <b>Add Mods</b> to select the JAR directly, or open the instance’s game folder. This also works with isolated and portable instances. <a href="https://docs.hmcl.net/launcher/isolation.html">HMCL instance folders</a></p>
+      <p><strong>Prism, Modrinth, CurseForge, and other launchers.</strong> Open the Fabric instance in the launcher and look for <b>Open Folder</b> or <b>Minecraft Folder</b>. If the launcher opens the instance’s outer folder, look inside for a <code>.minecraft</code> or <code>minecraft</code> subfolder.</p>
+      <div class="panel folder-check">
+        <h3>Check a folder</h3>
+        <p>Choose the game folder your launcher opened. The checker shows the selected folder name and where <code>mods</code> belongs. It checks folder names locally and leaves your files untouched.</p>
+        <button class="button" type="button" id="check-folder" hidden>Choose game folder</button>
+        <p class="small" id="folder-result" role="status">Use the launcher steps above to open your game folder.</p>
       </div>
-      <p class="small">If the profile has a custom Game Directory, use that folder instead. This release supports Fabric for Minecraft Java 26.3.</p>
+      <h3>Default game folders for Minecraft Launcher</h3>
+      <p>These paths apply when the profile uses its default Game Directory. Open <code>mods</code> inside the folder.</p>
+      <div class="os-grid">
+        <article class="panel"><h3>Windows</h3><p>Press <kbd>Windows</kbd> + <kbd>R</kbd>, paste this path, and press <kbd>Enter</kbd>.</p><code>%APPDATA%\.minecraft</code></article>
+        <article class="panel"><h3>macOS</h3><p>In Finder, press <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd>, enter this path, and press <kbd>Return</kbd>.</p><code>~/Library/Application Support/minecraft</code></article>
+        <article class="panel"><h3>Linux</h3><p>Open your file manager and enter this path in the location bar. <kbd>Ctrl</kbd> + <kbd>H</kbd> usually shows hidden folders.</p><code>~/.minecraft</code></article>
+      </div>
+    </section>
+    <section id="fabric">
+      <h2>Install Fabric</h2>
+      <h3>Minecraft Launcher</h3>
+      <ol>
+        <li>Launch <b>Minecraft Java 26.3</b> once, then quit the game and close the launcher.</li>
+        <li>Get the <a href="https://fabricmc.net/use/installer/">official Fabric installer</a>. On Windows, use <b>Download for Windows</b>. On macOS or Linux, download the <b>Universal JAR</b> and open it with Java. <a href="https://docs.fabricmc.net/players/installing-fabric/">Fabric’s platform instructions</a></li>
+        <li>In the <b>Client</b> tab, choose <b>Minecraft 26.3</b> and <b>Fabric Loader 0.20.1 or later</b>. Leave <b>Create profile</b> checked and select <b>Install</b>.</li>
+        <li>Reopen your launcher and choose the new <b>fabric-loader</b> profile. <a href="#mods-folder">Open its game folder</a> to add DABOIS Link.</li>
+      </ol>
+      <h3>HMCL and other instance launchers</h3>
+      <p>Use your launcher’s <b>New Instance</b> or game installation screen. Pick <b>Minecraft 26.3</b>, choose <b>Fabric</b> as the loader, and select <b>0.20.1 or later</b>. In HMCL, you can also open the instance’s <b>Game Management</b> and use its auto-install options to add Fabric. Then <a href="#mods-folder">find the mods folder for that instance</a>.</p>
     </section>
     <section id="world">
       <h2>Host while you play</h2>

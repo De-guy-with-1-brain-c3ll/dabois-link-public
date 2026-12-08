@@ -76,3 +76,8 @@ code { background: #232b40; }
 @media (prefers-reduced-motion: reduce) {
   .quick a, .panel, .screenshot { transform: none; }
 }
+
+.folder-check { margin-block: 20px; }
+.folder-check .button { border: 0; cursor: pointer; font: inherit; font-weight: 800; }
+.folder-check .button[hidden] { display: none; }
+.folder-check .button:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
