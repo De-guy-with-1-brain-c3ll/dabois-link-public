@@ -13,7 +13,8 @@ param(
     [string]$FabricBundle,
     [ValidateSet('Play','Host')] [string[]]$WindowsRole = @('Play','Host'),
     [switch]$StandaloneWizard,
-    [switch]$PaperOnly
+    [switch]$PaperOnly,
+    [switch]$ClientOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,7 +25,7 @@ $classes = Join-Path $stage 'classes'
 $payload = Join-Path $classes 'payload'
 New-Item -ItemType Directory -Path $output,$payload -Force | Out-Null
 $utf8 = [Text.UTF8Encoding]::new($false)
-if (!$PaperOnly) {
+if (!$PaperOnly -and !$ClientOnly) {
     $voiceHash = 'f2de66761c0f249bb0f9a4b348f98b97ab4e89d3ed3fd37638420364b7431b757933aa08c0cc3e7ba3dd85a602d6c2de313c2309fc587e93cabf31fc5f6df27e'
     if (!$VoiceJar) {
         $VoiceJar = Join-Path $stage 'voice.jar'
@@ -47,7 +48,7 @@ if ($PaperOnly) {
     Copy-Item -LiteralPath $PaperRuntime -Destination (Join-Path $payload 'paper-runtime.jar')
     New-Item -ItemType File -Path (Join-Path $payload 'paper-only') | Out-Null
 }
-if (!$PaperOnly -and ($WindowsRuntime -or $StandaloneWizard)) {
+if (!$ClientOnly -and !$PaperOnly -and ($WindowsRuntime -or $StandaloneWizard)) {
     if (!$PaperPlugin -or !$PaperRuntime -or !$PaperVoice -or !$FabricBundle) { throw 'Windows installers require the bundled Paper and Fabric dependencies.' }
     if ((Get-FileHash -LiteralPath $PaperRuntime).Hash -ine '2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364' -or
         (Get-FileHash -Algorithm SHA512 -LiteralPath $PaperVoice).Hash -ine '9d55c64e79289da87b6c51295124477b4061f5820bd68370c1f6b82137c7ca19d5db7bc05828f12091f23c6ddf1b328b8c5018d4df85fa7c3ddacc6f8f114abe') { throw 'A bundled server dependency failed verification.' }
@@ -55,7 +56,7 @@ if (!$PaperOnly -and ($WindowsRuntime -or $StandaloneWizard)) {
     Copy-Item -LiteralPath $PaperVoice -Destination (Join-Path $payload 'paper-voice.jar')
     Copy-Item -Recurse -LiteralPath $FabricBundle -Destination (Join-Path $payload 'fabric')
 }
-if (!$PaperOnly) {
+if (!$PaperOnly -and !$ClientOnly) {
     if (!$HmclJar) {
         $HmclJar = Join-Path $stage 'HMCL-3.16.4.jar'
         Invoke-WebRequest -Uri 'https://github.com/HMCL-dev/HMCL/releases/download/v3.16.4/HMCL-3.16.4.jar' -OutFile $HmclJar -TimeoutSec 90
@@ -71,8 +72,11 @@ if ($FriendsJar) {
         if (!$invite.GetEntry('dabois-link-invite.properties')) { throw 'The bundle needs a DABOIS invite JAR.' }
     } finally { $invite.Dispose() }
 }
+if ($ClientOnly -and $FabricBundle) {
+    Copy-Item -Recurse -LiteralPath $FabricBundle -Destination (Join-Path $payload 'fabric')
+}
 $gson = (Resolve-Path -LiteralPath $GsonJar).Path
-& javac --release 25 -encoding UTF-8 -cp $gson -d $classes (Join-Path $PSScriptRoot 'Setup.java')
+& javac --release 25 -encoding UTF-8 -cp $gson -d $classes (Join-Path $PSScriptRoot 'Setup.java') (Join-Path $PSScriptRoot 'ClientSetup.java')
 if ($LASTEXITCODE) { throw 'The setup interface failed to compile.' }
 $dependency = [IO.Compression.ZipFile]::OpenRead($gson)
 try {
@@ -85,12 +89,17 @@ try {
     }
 } finally { $dependency.Dispose() }
 $wizard = Join-Path $stage 'DABOIS-Setup.jar'
-& jar --create --file $wizard --main-class Setup -C $classes . -C $repo LICENSE
+$main = if ($ClientOnly) { 'ClientSetup' } else { 'Setup' }
+& jar --create --file $wizard --main-class $main -C $classes . -C $repo LICENSE
 if ($LASTEXITCODE) { throw 'Could not package the setup interface.' }
 & java -jar $wizard --verify
 if ($LASTEXITCODE) { throw 'The setup interface failed verification.' }
 if ($PaperOnly) {
     Copy-Item -LiteralPath $wizard -Destination (Join-Path $output 'DABOIS-Paper-Setup.jar') -Force
+    return
+}
+if ($ClientOnly) {
+    Copy-Item -LiteralPath $wizard -Destination (Join-Path $output 'DABOIS-Client-Setup.jar') -Force
     return
 }
 $clientWizard = $wizard

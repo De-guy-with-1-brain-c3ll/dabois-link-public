@@ -45,11 +45,24 @@ jobs:
           $gson = Get-ChildItem build/deps -Filter '*gson-*.jar' | Select-Object -First 1
           if (!$gson) { throw 'Gson was not found.' }
           ./setup/package.ps1 -ModJar build/dabois-link.jar -PaperPlugin build/dabois-link-paper.jar -GsonJar $gson.FullName -PaperOnly -PaperRuntime build/paper.jar
+      - name: Build and verify the client setup JAR
+        shell: pwsh
+        run: |
+          ./setup/windows-deps.ps1 -Destination build/client-deps -FabricOnly
+          $gson = Get-ChildItem build/deps -Filter '*gson-*.jar' | Select-Object -First 1
+          ./setup/package.ps1 -ModJar build/dabois-link.jar -GsonJar $gson.FullName -ClientOnly -FabricBundle build/client-deps/fabric
+          $jar = (Resolve-Path build/setup-packages/DABOIS-Client-Setup.jar).Path
+          $mod = (Resolve-Path build/dabois-link.jar).Path
+          javac -cp $jar -d build/client-test-classes tests/ClientSetupTest.java
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          java -cp "$jar;build/client-test-classes" ClientSetupTest $mod (Join-Path $PWD 'build/client-test')
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: DABOIS-JARs
           path: |
             build/setup-packages/DABOIS-Paper-Setup.jar
+            build/setup-packages/DABOIS-Client-Setup.jar
             build/dabois-link.jar
             build/dabois-link-paper.jar
           if-no-files-found: error

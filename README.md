@@ -6,6 +6,8 @@ DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A host-specif
 
 ## Get started
 
+Use [DABOIS Setup](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.5/DABOIS-Client-Setup.jar) with Java 25 to find a Minecraft profile and prepare Fabric if needed. If setup finds no profile, it saves the mod to your Desktop. You can also install it manually.
+
 1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar).
 2. Put the JAR in the `mods` folder of your Minecraft Java 26.3 profile with Fabric Loader 0.20.1 or later.
 3. Launch that profile and open **Multiplayer → Pair server**. Paste the host’s invite and enter their four-digit player code. If the invite uses Radmin, join that private network first.

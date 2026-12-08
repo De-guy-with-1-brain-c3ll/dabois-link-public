@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)] [string]$Destination, [switch]$SkipWindowsRuntime)
+param([Parameter(Mandatory)] [string]$Destination, [switch]$SkipWindowsRuntime, [switch]$FabricOnly)
 
 $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force $Destination | Out-Null
@@ -21,9 +21,11 @@ function Read-Checksum([string]$url) {
     return $content.Trim()
 }
 
-$paper = '2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364'
-Download-Checked "https://fill-data.papermc.io/v1/objects/$paper/paper-26.3-273.jar" "$root/paper.jar" $paper SHA256
-Download-Checked 'https://cdn.modrinth.com/data/9eGKb6K1/versions/3Br8wxJY/voicechat-bukkit-2.6.27.jar' "$root/paper-voice.jar" '9d55c64e79289da87b6c51295124477b4061f5820bd68370c1f6b82137c7ca19d5db7bc05828f12091f23c6ddf1b328b8c5018d4df85fa7c3ddacc6f8f114abe' SHA512
+if (!$FabricOnly) {
+    $paper = '2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364'
+    Download-Checked "https://fill-data.papermc.io/v1/objects/$paper/paper-26.3-273.jar" "$root/paper.jar" $paper SHA256
+    Download-Checked 'https://cdn.modrinth.com/data/9eGKb6K1/versions/3Br8wxJY/voicechat-bukkit-2.6.27.jar' "$root/paper-voice.jar" '9d55c64e79289da87b6c51295124477b4061f5820bd68370c1f6b82137c7ca19d5db7bc05828f12091f23c6ddf1b328b8c5018d4df85fa7c3ddacc6f8f114abe' SHA512
+}
 
 $fabric = "$root/fabric"
 New-Item -ItemType Directory -Force $fabric | Out-Null
@@ -44,7 +46,7 @@ foreach ($lib in $profile.libraries) {
     Download-Checked $url "$fabric/libraries/$relative" $sha SHA1
 }
 
-if ($SkipWindowsRuntime) { return }
+if ($SkipWindowsRuntime -or $FabricOnly) { return }
 $runtime = "$root/runtime"
 if (!(Test-Path -LiteralPath "$runtime/bin/javaw.exe")) {
     $jlink = (Get-Command jlink -ErrorAction Stop).Source

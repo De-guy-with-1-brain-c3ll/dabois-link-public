@@ -19,9 +19,9 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 public final class Setup {
-    private static final String GAME = "26.3";
-    private static final String LOADER = "0.20.1";
-    private static final String PROFILE = "DABOIS-26.3-Fabric";
+    static final String GAME = "26.3";
+    static final String LOADER = "0.20.1";
+    static final String PROFILE = "DABOIS-26.3-Fabric";
     private static final String FABRIC = "https://meta.fabricmc.net/v2/versions/";
     private static final String INVITE = "dabois-link-invite.properties";
     private static final String PAPER_SHA256 = "2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364";
@@ -193,7 +193,7 @@ public final class Setup {
         SwingUtilities.invokeLater(() -> new Setup(args.length == 1 && args[0].equals("server")));
     }
 
-    private static void applyTheme() {
+    static void applyTheme() {
         Color background = new Color(0x101612);
         Color panel = new Color(0x19221a);
         Color text = new Color(0xf2f6ee);
@@ -678,7 +678,7 @@ public final class Setup {
         }.execute();
     }
 
-    private static void writeProfile(Path output, boolean modrinth, InputStream mod, InputStream voice) throws IOException {
+    static void writeProfile(Path output, boolean modrinth, InputStream mod, InputStream voice) throws IOException {
         JsonObject manifest = JsonParser.parseString(modrinth ? """
                 {"formatVersion":1,"game":"minecraft","versionId":"1","name":"DABOIS","files":[],"dependencies":{}}
                 """ : """
@@ -703,9 +703,11 @@ public final class Setup {
                 zip.putNextEntry(new ZipEntry("overrides/mods/DABOIS-Link.jar"));
                 mod.transferTo(zip);
                 zip.closeEntry();
-                zip.putNextEntry(new ZipEntry("overrides/mods/SimpleVoiceChat.jar"));
-                voice.transferTo(zip);
-                zip.closeEntry();
+                if (voice != null) {
+                    zip.putNextEntry(new ZipEntry("overrides/mods/SimpleVoiceChat.jar"));
+                    voice.transferTo(zip);
+                    zip.closeEntry();
+                }
             }
             Files.move(temp, output);
         } finally {
@@ -964,7 +966,11 @@ public final class Setup {
     }
 
     private static Path installClient(Path root, Path invite) throws Exception {
-        Path instance = compatibleInstance(root);
+        return installClient(root, invite, false);
+    }
+
+    static Path installClient(Path root, Path invite, boolean modOnly) throws Exception {
+        Path instance = modOnly ? null : compatibleInstance(root);
         if (Files.isDirectory(root.resolve(".minecraft/versions"))) root = root.resolve(".minecraft");
         Path launcher = officialProfiles(root);
         if (!Files.isDirectory(root.resolve("versions")) && launcher == null && instance == null) {
@@ -1029,13 +1035,21 @@ public final class Setup {
         }
         Path profile = root.resolve("versions").resolve(PROFILE);
         Path mods = Files.createDirectories(profile.resolve("mods"));
-        installMod(invite, mods.resolve("DABOIS-Link.jar"));
-        payload("voice.jar", mods.resolve("voicechat-fabric-2.6.27+26.3.jar"));
+        if (modOnly) ClientSetup.installInto(invite, profile);
+        else {
+            installMod(invite, mods.resolve("DABOIS-Link.jar"));
+            payload("voice.jar", mods.resolve("voicechat-fabric-2.6.27+26.3.jar"));
+        }
         Path config = Files.createDirectories(profile.resolve(".hmcl/config")).resolve("instance-game-settings.json");
         if (Files.notExists(config)) Files.writeString(config, "{\"overrideProperties\":[\"runningDirectory\"]}");
         fabric.addProperty("id", PROFILE);
         Files.writeString(profile.resolve(PROFILE + ".json"), new GsonBuilder().setPrettyPrinting().create().toJson(fabric));
-        if (launcher != null) registerOfficial(launcher, profile);
+        if (modOnly) {
+            for (String file : new String[]{"launcher_profiles.json", "launcher_profiles_microsoft_store.json"}) {
+                Path candidate = root.resolve(file);
+                if (Files.isRegularFile(candidate)) registerOfficial(candidate, profile);
+            }
+        } else if (launcher != null) registerOfficial(launcher, profile);
         return profile;
     }
 
@@ -1071,7 +1085,7 @@ public final class Setup {
         }
     }
 
-    private static void installMod(Path source, Path destination) throws IOException {
+    static void installMod(Path source, Path destination) throws IOException {
         byte[] previousInvite = null;
         if (Files.isRegularFile(destination)) {
             try (var old = new JarFile(destination.toFile())) {
@@ -1150,7 +1164,7 @@ public final class Setup {
         } finally { Files.deleteIfExists(pending); }
     }
 
-    private static void payload(String name, Path target) throws IOException {
+    static void payload(String name, Path target) throws IOException {
         try (InputStream stream = Setup.class.getResourceAsStream("/payload/" + name)) {
             if (stream == null) throw new IOException("The setup bundle is missing " + name + ".");
             Files.copy(stream, target, StandardCopyOption.REPLACE_EXISTING);
