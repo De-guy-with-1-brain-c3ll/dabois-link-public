@@ -6,7 +6,7 @@ DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A host-specif
 
 ## Get started
 
-Use [DABOIS Setup](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.5/DABOIS-Client-Setup.jar) with Java 25 to find a Minecraft profile and prepare Fabric if needed. If setup finds no profile, it saves the mod to your Desktop. You can also install it manually.
+Download [DABOIS Setup](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/#downloads) for Windows, macOS, or Linux. Open it and choose **Play** to find a Minecraft profile and prepare Fabric, or **Host a server** to create a fresh Paper server. If setup finds no profile, it saves the mod to your Desktop. You can also install it manually.
 
 1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar).
 2. Put the JAR in the `mods` folder of your Minecraft Java 26.3 profile with Fabric Loader 0.20.1 or later.
@@ -69,6 +69,8 @@ The systemd files in `deploy/` allow the dashboard to apply staged changes and r
 ## Build
 
 ### Setup packages
+
+Package the combined Play and Host setup with `setup/package-desktop.ps1`. Pass the client setup JAR, Paper setup JAR, a Windows x64 Java 25 runtime, and an output directory. The script verifies the two setup JARs and bundles checksum-pinned Java 25 runtimes for macOS and Linux.
 
 The **Play DABOIS** installers let players install a fresh copy of HMCL or add an isolated Fabric profile to an existing HMCL or Minecraft Launcher installation. Use the invite JAR from the host, or bundle it when packaging with `-FriendsJar`. The **Host DABOIS** installers create a fresh Fabric server, generate an invite, and open a server console with controls to show the pairing code and save and stop. Reopen this console with the **Start DABOIS** shortcut in the server folder. Hosting requires accepting the Minecraft EULA and choosing a route remote players can reach. The online installers download a verified Java runtime during setup.
 

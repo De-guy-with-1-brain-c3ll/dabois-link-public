@@ -13,17 +13,31 @@
   <canvas class="triangle-grid" aria-hidden="true"></canvas>
   <header class="shell topbar">
     <a class="brand" href="./">DABOIS<span> Link</span></a>
-    <nav aria-label="Main navigation"><a href="./#downloads">Downloads</a><a href="#player">Play</a><a href="#world">Host a world</a><a href="#server">Host a server</a></nav>
+    <nav aria-label="Main navigation"><a href="#open-setup">Downloads</a><a href="#player">Play</a><a href="#world">Host a world</a><a href="#server">Host a server</a></nav>
   </header>
   <main class="shell guide">
     <section aria-labelledby="guide-title">
       <h1 id="guide-title">Setup guide</h1>
       <p class="intro">Use DABOIS Setup to prepare your Minecraft profile, then join a friend or host a world in Minecraft.</p>
     </section>
+    <section id="open-setup">
+      <h2>Download and open DABOIS Setup</h2>
+      <p>Choose your operating system. Each file includes Java 25 and opens the same <b>Play</b> and <b>Host a server</b> menu.</p>
+      <div class="links">
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.7/DABOIS-Setup-Windows.exe">Windows · x64 EXE</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.7/DABOIS-Setup-Mac.command">macOS · Apple Silicon or Intel</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.7/DABOIS-Setup-Linux.run">Linux · x64 or ARM64</a>
+      </div>
+      <ol>
+        <li><strong>Windows x64.</strong> Double-click <code>DABOIS-Setup-Windows.exe</code> in Downloads.</li>
+        <li><strong>macOS on Apple Silicon or Intel.</strong> Open <code>DABOIS-Setup-Mac.command</code>. If Finder cannot open it, use Terminal with <code>sh ~/Downloads/DABOIS-Setup-Mac.command</code>.</li>
+        <li><strong>Linux x64 or ARM64.</strong> In your desktop session, open Terminal and run <code>sh ~/Downloads/DABOIS-Setup-Linux.run</code>. To run it directly, mark the file executable in your file manager first.</li>
+      </ol>
+    </section>
     <section id="player">
       <h2>Install the mod and join a friend</h2>
       <ol>
-        <li><strong><a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.5/DABOIS-Client-Setup.jar">Download DABOIS Setup</a> and open it with Java 25.</strong> If double-click does not open it, run <code>java -jar DABOIS-Client-Setup.jar</code> from Downloads.</li>
+        <li><strong><a href="#open-setup">Open DABOIS Setup</a> and choose Play.</strong></li>
         <li><strong>Choose your profile.</strong> Setup looks for your installed launchers and Minecraft folders. Use <b>Choose folder</b> for a portable or custom location. Close Minecraft and the launcher before choosing <b>Continue</b>.</li>
         <li><strong>Follow the result.</strong> Setup adds DABOIS Link to a compatible Fabric profile or prepares a new one. Modrinth and CurseForge may ask you to import the profile file that Setup puts on your Desktop.</li>
         <li><strong>Open Minecraft and pair.</strong> Select your Fabric profile, then open <b>Multiplayer → Pair server</b> and enter your friend’s invite and code. For a Radmin invite, join the same private Radmin network first.</li>
@@ -80,8 +94,7 @@
     <section id="server">
       <h2>Start a new Paper server</h2>
       <ol>
-        <li><strong>Windows x64.</strong> Download and open <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.6/DABOIS-Paper-Setup-Windows.exe">DABOIS-Paper-Setup-Windows.exe</a>. It includes Java 25.</li>
-        <li><strong>macOS, Linux, or Windows with Java 25.</strong> Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.4/DABOIS-Paper-Setup.jar">DABOIS-Paper-Setup.jar</a> and open it with Java 25, or run this command from Downloads.<code class="command">java -jar DABOIS-Paper-Setup.jar</code></li>
+        <li><strong><a href="#open-setup">Open DABOIS Setup</a> and choose Host a server.</strong> Setup creates a new Paper server and adds the DABOIS Link plugin.</li>
         <li><strong>Choose how friends will connect.</strong> Keep the detected local address for LAN play. For friends joining over Radmin, join that private network first and use your Radmin address.</li>
         <li><strong>Accept the <a href="https://www.minecraft.net/eula">Minecraft EULA</a> and select Install.</strong> Setup verifies and unpacks Paper for Minecraft 26.3, then places the DABOIS plugin in the server’s <code>plugins</code> folder. By default it creates <code>DABOIS Server</code> in your home folder or the next numbered folder if that name is already in use.</li>
         <li><strong>Start the server and invite your friends.</strong> Select <b>Start server</b> and wait for Paper to finish loading. Paper may download original Minecraft files on first start. Use <b>Copy invite</b> and <b>Player code</b> to share both with your players. Keep the separate <b>Admin code</b> private and use it to pair your own client.</li>
