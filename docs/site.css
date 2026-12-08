@@ -4,3 +4,5 @@
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .alt-download{display:inline-block;margin-left:12px}.steps-layout{display:grid;grid-template-columns:1.08fr 1fr;gap:26px;align-items:start}.screenshot{margin:4px 0 0;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--box)}.screenshot img{display:block;width:100%;height:auto;border-radius:4px}.screenshot figcaption{margin-top:10px;font-size:14px;color:var(--muted)}.in-game{display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:12px 0 0}.in-game strong{margin-right:5px}.in-game span{padding:3px 8px;border:1px solid var(--line);border-radius:5px;font-size:14px;color:var(--muted)}.in-game span+span::before{content:'→';padding-right:7px;color:var(--lime)}
 @media(max-width:720px){.steps-layout{grid-template-columns:1fr;gap:4px}.steps-layout .screenshot{margin-bottom:14px}}
+.guide h1{font-size:clamp(44px,7vw,72px);line-height:1}.os-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.command{display:block;margin-bottom:8px;font-size:13px}.guide .intro{max-width:65ch}
+@media(max-width:785px){.os-grid{grid-template-columns:1fr}}

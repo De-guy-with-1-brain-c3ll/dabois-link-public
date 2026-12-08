@@ -1,12 +1,12 @@
 # DABOIS Link
 
-[Download and follow the step-by-step setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/).
+[Download DABOIS Link](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/) or open the [step-by-step setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/instructions.html).
 
 DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A host-specific invite and a four-digit player code add a saved Multiplayer entry. A separate one-time admin code unlocks the in-game server dashboard.
 
 ## Get started
 
-On x64 Windows, download and run the Play or Host EXE from the [setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/). Play detects launchers and asks which compatible profile to install into. It only asks about HMCL if it finds no launcher. Host asks for EULA acceptance before creating and starting the Paper server. Java and the DABOIS dependencies come in the EXE. Minecraft can fetch its original game files on first launch.
+Download one Play or Host installer for x64 Windows, Apple Silicon macOS, or x86-64 Linux. Play detects launchers and asks which compatible profile to install into. It only asks about HMCL if it finds no launcher. Host asks for EULA acceptance before creating and starting the Paper server. Each installer includes Java and the DABOIS dependencies. Minecraft can fetch its original game files on first launch.
 
 - **Hosting on Radmin?** Use **Host DABOIS** for Windows or Linux. Select **Set up Radmin** if your client is missing, then connect to a private Radmin network. Accept the Minecraft EULA and select **Install**. Setup detects the VPN address, installs Paper and voice chat, and starts the server in a window with both pairing codes.
 - **Joining?** Use **Play DABOIS** for Windows, macOS, or Linux. Join the host’s private Radmin network, select the invite JAR from your host, and install the Fabric profile. In Minecraft, open **Multiplayer → Pair server** and enter your player code. Your server is saved for future sessions.
