@@ -76,6 +76,11 @@ public final class PairScreen extends Screen {
                 Guest.request(invite, name, entered, token);
                 if (hosted != null) hosted.remember(game);
                 Guest.remember(invite, saved, token);
+                if (hosted != null && entered.length() == 24) {
+                    var selection = new java.util.Properties();
+                    selection.setProperty("fingerprint", invite.fingerprint());
+                    Link.save(game.resolve(HostSetup.DIRECTORY).resolve("admin-invite.properties"), selection);
+                }
                 minecraft.execute(() -> {
                     busy = false;
                     minecraft.gui.setScreen(new JoinMultiplayerScreen(multiplayerParent));
@@ -93,6 +98,18 @@ public final class PairScreen extends Screen {
     static Path storage(Guest.Invite invite) {
         return Minecraft.getInstance().gameDirectory.toPath().resolve(HostSetup.DIRECTORY)
                 .resolve("paired-" + invite.fingerprint() + ".properties");
+    }
+
+    static Guest.Invite administratorInvite() throws IOException {
+        Path game = Minecraft.getInstance().gameDirectory.toPath();
+        Path selection = game.resolve(HostSetup.DIRECTORY).resolve("admin-invite.properties");
+        if (Files.isRegularFile(selection)) {
+            String saved = Link.read(selection).getProperty("fingerprint", "");
+            for (var invite : WorldInvite.saved(game)) {
+                if (invite.fingerprint().equals(saved)) return invite.connection();
+            }
+        }
+        return Guest.Invite.packaged();
     }
 
     public static boolean addSavedServer(ServerList servers) {

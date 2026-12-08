@@ -50,6 +50,13 @@ public final class HostSetup {
         Path source = Path.of(HostSetup.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         Path output = Path.of("dabois-link-friends.jar");
         writeInvite(source, output, invite);
+        try {
+            var textInvite = new WorldInvite(args[0], publicPort, name, fingerprint,
+                    Integer.parseInt(invite.getProperty("voicePort", "0")));
+            Files.writeString(Path.of("dabois-invite.txt"), textInvite.encode());
+        } catch (IllegalArgumentException ignored) {
+            // Existing custom addresses can still use the generated friends JAR.
+        }
         System.out.println("Share " + output.toAbsolutePath() + " with players.");
     }
 

@@ -56,7 +56,12 @@ public final class Setup {
     private Path installed;
 
     private Setup(boolean server) {
+        this(server, false);
+    }
+
+    private Setup(boolean server, boolean quick) {
         this.server = server;
+        if (quick) return;
         Path home = Path.of(System.getProperty("user.home"));
         location.setText((server ? home.resolve("DABOIS Server") : defaultGame(home)).toString());
         connection.setText(server ? (includesPaper() ? radminAddress() : "localhost") : "");
@@ -174,7 +179,137 @@ public final class Setup {
             });
             return;
         }
+        if (args.length == 1 && (args[0].equals("quick-play") || args[0].equals("quick-server"))) {
+            SwingUtilities.invokeLater(() -> quickSetup(args[0].equals("quick-server")));
+            return;
+        }
         SwingUtilities.invokeLater(() -> new Setup(args.length == 1 && args[0].equals("server")));
+    }
+
+    private static void quickSetup(boolean server) {
+        if (server && !continueSetup(null,
+                "Set up and start a DABOIS Paper server. Continue if you accept the Minecraft EULA (minecraft.net/eula).")) return;
+        Setup ui = new Setup(server, true);
+        ui.frame.setContentPane(ui.progress);
+        ui.frame.setSize(420, 115);
+        ui.progress.setHorizontalAlignment(SwingConstants.CENTER);
+        ui.progress.setText("Installing DABOIS Link…");
+        ui.frame.setLocationRelativeTo(null);
+        ui.frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        ui.frame.setVisible(true);
+        Path home = Path.of(System.getProperty("user.home"));
+        Path host = home.resolve("DABOIS Server");
+        new SwingWorker<Path, Void>() {
+            @Override protected Path doInBackground() throws Exception {
+                if (server) {
+                    if (Files.isRegularFile(host.resolve("paper.jar"))) return host;
+                    String address = radminAddress();
+                    if (address.isEmpty()) address = localAddress();
+                    return installServer(host, address, 25576, true);
+                }
+                Path root = defaultGame(home);
+                if (gameFolder(root) == null) root = discoverGames().stream().findFirst().orElse(root);
+                Path invite = Files.createTempFile("dabois-quick-", ".jar");
+                try {
+                    payload(bundledInvite() ? "client-invite.jar" : "server-mod.jar", invite);
+                    if (Files.isRegularFile(home.resolve("DABOIS Launcher/HMCL.jar"))) {
+                        Path launcher = home.resolve("DABOIS Launcher");
+                        installClient(launcher.resolve(".minecraft"), invite);
+                        openHmcl(launcher);
+                        return launcher;
+                    }
+                    if (gameFolder(root) != null) return installClient(root, invite);
+                    if (officialWindowsLauncherInstalled(home)) {
+                        Path official = Path.of(System.getenv("APPDATA"), ".minecraft");
+                        Files.createDirectories(official);
+                        if (officialProfiles(official) == null) {
+                            Files.writeString(official.resolve("launcher_profiles.json"), "{\"profiles\":{},\"version\":3}", StandardOpenOption.CREATE_NEW);
+                        }
+                        return installClient(official, invite);
+                    }
+                    if (managedWindowsLauncherInstalled()) {
+                        Path pack = home.resolve("DABOIS.mrpack");
+                        if (Files.notExists(pack)) {
+                            try (var mod = Files.newInputStream(invite); var voice = Setup.class.getResourceAsStream("/payload/voice.jar")) {
+                                writeProfile(pack, true, mod, voice);
+                            }
+                        }
+                        return pack;
+                    }
+                    var accepted = new java.util.concurrent.atomic.AtomicBoolean();
+                    SwingUtilities.invokeAndWait(() -> accepted.set(continueSetup(ui.frame,
+                            "No compatible Minecraft launcher was found. Install HMCL automatically?")));
+                    if (!accepted.get()) return null;
+                    Path launcher = installFreshClient(home.resolve("DABOIS Launcher"), invite);
+                    openHmcl(launcher);
+                    return launcher;
+                } finally { Files.deleteIfExists(invite); }
+            }
+
+            @Override protected void done() {
+                boolean keepProgress = false;
+                try {
+                    ui.installed = get();
+                    if (ui.installed == null) return;
+                    if (server) ui.console();
+                    else {
+                        keepProgress = true;
+                        ui.progress.setText(ui.installed.toString().endsWith(".mrpack")
+                                ? "Ready. Import DABOIS.mrpack from your home folder."
+                                : "Ready. Open the DABOIS profile in your launcher.");
+                        var dismiss = new Timer(5500, e -> ui.frame.dispose());
+                        dismiss.setRepeats(false);
+                        dismiss.start();
+                    }
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException error) {
+                    ui.message("Setup could not finish. " + error.getCause().getMessage());
+                } finally { if (!keepProgress) ui.frame.dispose(); }
+            }
+        }.execute();
+    }
+
+    private static boolean continueSetup(Component parent, String message) {
+        Object[] choices = {"Continue", "No"};
+        return JOptionPane.showOptionDialog(parent, message, "DABOIS Setup", JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]) == 0;
+    }
+
+    private static boolean officialWindowsLauncherInstalled(Path home) {
+        if (System.getenv("APPDATA") == null) return false;
+        for (String variable : new String[]{"ProgramFiles(x86)", "ProgramFiles"}) {
+            String programFiles = System.getenv(variable);
+            if (programFiles != null && Files.isRegularFile(Path.of(programFiles, "Minecraft Launcher", "MinecraftLauncher.exe"))) return true;
+        }
+        return Files.isDirectory(home.resolve("AppData/Local/Packages/Microsoft.4297127D64EC6_8wekyb3d8bbwe"));
+    }
+
+    private static boolean managedWindowsLauncherInstalled() {
+        for (String variable : new String[]{"APPDATA", "LOCALAPPDATA"}) {
+            String base = System.getenv(variable);
+            if (base == null) continue;
+            for (String name : new String[]{"PrismLauncher", "MultiMC", "com.modrinth.theseus", "ModrinthApp", "ATLauncher", "CurseForge", "GDLauncher"}) {
+                if (Files.isDirectory(Path.of(base, name))) return true;
+            }
+        }
+        return false;
+    }
+
+    private static void openHmcl(Path launcher) throws IOException {
+        Path fx = Path.of(System.getProperty("java.home")).resolve("fx");
+        if (Files.isDirectory(fx)) {
+            process(launcher, "--module-path", fx.toString(), "--add-modules", "javafx.controls,javafx.fxml,javafx.web,javafx.swing",
+                    "-Dhmcl.dir=" + launcher.resolve(".hmcl"), "-jar", "HMCL.jar");
+        } else {
+            process(launcher, "-Dhmcl.dir=" + launcher.resolve(".hmcl"), "-jar", "HMCL.jar");
+        }
+    }
+
+    private static String localAddress() throws SocketException {
+        return NetworkInterface.networkInterfaces().flatMap(NetworkInterface::inetAddresses)
+                .filter(address -> address instanceof Inet4Address && address.isSiteLocalAddress())
+                .map(InetAddress::getHostAddress).findFirst().orElse("127.0.0.1");
     }
 
     private static Path defaultGame(Path home) {
@@ -227,44 +362,48 @@ public final class Setup {
         return null;
     }
 
+    private static Set<Path> discoverGames() throws IOException {
+        Path home = Path.of(System.getProperty("user.home"));
+        var matches = new LinkedHashSet<Path>();
+        var roots = new LinkedHashSet<Path>();
+        Path defaultRoot = gameFolder(defaultGame(home));
+        if (defaultRoot != null) matches.add(defaultRoot);
+        try (var processes = ProcessHandle.allProcesses()) {
+            processes.map(process -> process.info().command().orElse(""))
+                    .filter(command -> command.toLowerCase(Locale.ROOT).matches(
+                            ".*(minecraft|prismlauncher|multimc|atlauncher|curseforge|modrinth|gdlauncher|hmcl|tlauncher|pcl).*"))
+                    .map(Path::of).map(Path::getParent).filter(java.util.Objects::nonNull).forEach(roots::add);
+        }
+        roots.add(home);
+        for (Path root : roots) {
+            if (!Files.isDirectory(root)) continue;
+            Files.walkFileTree(root, Set.of(), 14, new SimpleFileVisitor<>() {
+                private int visited;
+
+                @Override public FileVisitResult preVisitDirectory(Path folder, BasicFileAttributes attributes) {
+                    if (++visited > 35_000 || matches.size() >= 40) return FileVisitResult.TERMINATE;
+                    String name = folder.getFileName() == null ? "" : folder.getFileName().toString();
+                    if (Set.of(".git", "node_modules", "assets", "libraries", "saves", "logs", "Cache", "Caches")
+                            .contains(name)) return FileVisitResult.SKIP_SUBTREE;
+                    Path game = gameFolder(folder);
+                    if (game != null) matches.add(game);
+                    return FileVisitResult.CONTINUE;
+                }
+
+                @Override public FileVisitResult visitFileFailed(Path file, IOException error) {
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+        }
+        return matches;
+    }
+
     private void findMinecraft(JButton button) {
         button.setEnabled(false);
         progress.setText("Looking for Minecraft and launcher profiles…");
         new SwingWorker<Set<Path>, Void>() {
             @Override protected Set<Path> doInBackground() throws Exception {
-                Path home = Path.of(System.getProperty("user.home"));
-                var matches = new LinkedHashSet<Path>();
-                var roots = new LinkedHashSet<Path>();
-                Path defaultRoot = gameFolder(defaultGame(home));
-                if (defaultRoot != null) matches.add(defaultRoot);
-                try (var processes = ProcessHandle.allProcesses()) {
-                    processes.map(process -> process.info().command().orElse(""))
-                            .filter(command -> command.toLowerCase(Locale.ROOT).matches(
-                                    ".*(minecraft|prismlauncher|multimc|atlauncher|curseforge|modrinth|gdlauncher|hmcl|tlauncher|pcl).*"))
-                            .map(Path::of).map(Path::getParent).filter(java.util.Objects::nonNull).forEach(roots::add);
-                }
-                roots.add(home);
-                for (Path root : roots) {
-                    if (!Files.isDirectory(root)) continue;
-                    Files.walkFileTree(root, Set.of(), 14, new SimpleFileVisitor<>() {
-                        private int visited;
-
-                        @Override public FileVisitResult preVisitDirectory(Path folder, BasicFileAttributes attributes) {
-                            if (++visited > 35_000 || matches.size() >= 40) return FileVisitResult.TERMINATE;
-                            String name = folder.getFileName() == null ? "" : folder.getFileName().toString();
-                            if (Set.of(".git", "node_modules", "assets", "libraries", "saves", "logs", "Cache", "Caches")
-                                    .contains(name)) return FileVisitResult.SKIP_SUBTREE;
-                            Path game = gameFolder(folder);
-                            if (game != null) matches.add(game);
-                            return FileVisitResult.CONTINUE;
-                        }
-
-                        @Override public FileVisitResult visitFileFailed(Path file, IOException error) {
-                            return FileVisitResult.CONTINUE;
-                        }
-                    });
-                }
-                return matches;
+                return discoverGames();
             }
 
             @Override protected void done() {
@@ -595,9 +734,13 @@ public final class Setup {
     }
 
     private static Path installServer(Path target, String address, int publicPort) throws Exception {
+        return installServer(target, address, publicPort, false);
+    }
+
+    private static Path installServer(Path target, String address, int publicPort, boolean quick) throws Exception {
         if (!address.matches("[A-Za-z0-9.:-]{1,253}")) throw new IOException("Enter a hostname or IP address.");
         boolean paper = includesPaper();
-        if (paper && (!address.startsWith("26.")
+        if (paper && ((!quick && !address.startsWith("26."))
                 || NetworkInterface.getByInetAddress(InetAddress.getByName(address)) == null)) {
             throw new IOException("Connect this computer to Radmin, then enter its local 26.x.x.x address.");
         }
@@ -609,8 +752,13 @@ public final class Setup {
             if (paper) {
                 Path plugins = Files.createDirectory(work.resolve("plugins"));
                 payload("paper-plugin.jar", plugins.resolve("dabois-link-paper.jar"));
-                download(PAPER_URL, PAPER_SHA256, work.resolve("paper.jar"));
-                download(PAPER_VOICE_URL, PAPER_VOICE_SHA512, plugins.resolve("voicechat-bukkit.jar"));
+                if (quick) {
+                    payload("paper-runtime.jar", work.resolve("paper.jar"));
+                    payload("paper-voice.jar", plugins.resolve("voicechat-bukkit.jar"));
+                } else {
+                    download(PAPER_URL, PAPER_SHA256, work.resolve("paper.jar"));
+                    download(PAPER_VOICE_URL, PAPER_VOICE_SHA512, plugins.resolve("voicechat-bukkit.jar"));
+                }
                 Path voice = Files.createDirectory(plugins.resolve("voicechat"));
                 Files.writeString(voice.resolve("voicechat-server.properties"), "bind_address=127.0.0.1\nport=24454\n");
             } else {
@@ -636,7 +784,8 @@ public final class Setup {
             Path modConfig = Files.createDirectories(work.resolve(ADMIN_CONFIG));
             if (paper) Files.createFile(modConfig.resolve("restart.enabled"));
             Files.writeString(modConfig.resolve("server.properties"), paper
-                    ? "listenAddress=" + address + "\nradminHost=" + address + "\nvoicePort=24454\n" : "voicePort=24454\n");
+                    ? "listenAddress=" + address + "\n" + (address.startsWith("26.") ? "radminHost=" + address + "\n" : "")
+                    + "voicePort=24454\n" : "voicePort=24454\n");
             Path source = work.resolve("client-mod.jar");
             if (paper) payload("server-mod.jar", source);
             run(work, "-cp", paper ? source.getFileName().toString() : "mods/dabois-link.jar", "link.dabois.HostSetup",
@@ -695,7 +844,7 @@ public final class Setup {
         }
         if (instance != null && launcher == null) {
             Path mods = Files.createDirectories(instance.resolve("mods"));
-            Files.copy(invite, mods.resolve("DABOIS-Link.jar"), StandardCopyOption.REPLACE_EXISTING);
+            installMod(invite, mods.resolve("DABOIS-Link.jar"));
             payload("voice.jar", mods.resolve("voicechat-fabric-2.6.27+26.3.jar"));
             return instance;
         }
@@ -708,6 +857,14 @@ public final class Setup {
                         .getAsJsonObject(), "id"))) throw new IOException("Choose the DABOIS Link JAR from your host.");
             }
         }
+        JsonObject fabric;
+        Path version = Files.createDirectories(root.resolve("versions").resolve(GAME));
+        if (Setup.class.getResource("/payload/fabric/profile.json") != null) {
+            if (Files.notExists(version.resolve(GAME + ".json"))) payload("fabric/game.json", version.resolve(GAME + ".json"));
+            try (var source = Setup.class.getResourceAsStream("/payload/fabric/profile.json")) {
+                fabric = JsonParser.parseReader(new InputStreamReader(source, StandardCharsets.UTF_8)).getAsJsonObject();
+            }
+        } else {
         String indexUrl = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
         JsonObject base = null;
         for (var entry : json(indexUrl).getAsJsonObject().getAsJsonArray("versions")) {
@@ -718,12 +875,12 @@ public final class Setup {
             }
         }
         if (base == null) throw new IOException("Minecraft " + GAME + " is unavailable.");
-        Path version = Files.createDirectories(root.resolve("versions").resolve(GAME));
         download(value(base, "url"), value(base, "sha1"), version.resolve(GAME + ".json"));
         var baseMetadata = JsonParser.parseString(Files.readString(version.resolve(GAME + ".json"))).getAsJsonObject();
         var client = baseMetadata.getAsJsonObject("downloads").getAsJsonObject("client");
         download(value(client, "url"), value(client, "sha1"), version.resolve(GAME + ".jar"));
-        var fabric = json(FABRIC + "loader/" + GAME + "/" + LOADER + "/profile/json").getAsJsonObject();
+        fabric = json(FABRIC + "loader/" + GAME + "/" + LOADER + "/profile/json").getAsJsonObject();
+        }
         if (!GAME.equals(value(fabric, "inheritsFrom"))) throw new IOException("Fabric returned an unexpected profile.");
         for (var library : fabric.getAsJsonArray("libraries")) {
             var lib = library.getAsJsonObject();
@@ -734,12 +891,17 @@ public final class Setup {
             String relative = parts[0].replace('.', '/') + "/" + parts[1] + "/" + parts[2] + "/"
                     + parts[1] + "-" + parts[2] + ".jar";
             String url = value(lib, "url").replaceAll("/+$", "") + "/" + relative;
-            download(url, lib.has("sha1") ? value(lib, "sha1") : text(url + ".sha1").strip(),
-                    root.resolve("libraries").resolve(relative));
+            Path libraryPath = root.resolve("libraries").resolve(relative);
+            if (Setup.class.getResource("/payload/fabric/profile.json") != null) {
+                Files.createDirectories(libraryPath.getParent());
+                payload("fabric/libraries/" + relative, libraryPath);
+            } else {
+                download(url, lib.has("sha1") ? value(lib, "sha1") : text(url + ".sha1").strip(), libraryPath);
+            }
         }
         Path profile = root.resolve("versions").resolve(PROFILE);
         Path mods = Files.createDirectories(profile.resolve("mods"));
-        Files.copy(invite, mods.resolve("DABOIS-Link.jar"), StandardCopyOption.REPLACE_EXISTING);
+        installMod(invite, mods.resolve("DABOIS-Link.jar"));
         payload("voice.jar", mods.resolve("voicechat-fabric-2.6.27+26.3.jar"));
         Path config = Files.createDirectories(profile.resolve(".hmcl/config")).resolve("instance-game-settings.json");
         if (Files.notExists(config)) Files.writeString(config, "{\"overrideProperties\":[\"runningDirectory\"]}");
@@ -779,6 +941,39 @@ public final class Setup {
         } catch (RuntimeException e) {
             throw new IOException("Minecraft Launcher’s profile file could not be read.", e);
         }
+    }
+
+    private static void installMod(Path source, Path destination) throws IOException {
+        byte[] previousInvite = null;
+        if (Files.isRegularFile(destination)) {
+            try (var old = new JarFile(destination.toFile())) {
+                var previous = old.getJarEntry(INVITE);
+                if (previous != null && previous.getSize() >= 0 && previous.getSize() <= 8192) {
+                    try (var in = old.getInputStream(previous)) { previousInvite = in.readAllBytes(); }
+                }
+            }
+        }
+        Path staged = Files.createTempFile(destination.getParent(), ".dabois-mod-", ".pending");
+        try {
+            try (var next = new JarFile(source.toFile())) {
+                if (previousInvite == null || next.getJarEntry(INVITE) != null) {
+                    Files.copy(source, staged, StandardCopyOption.REPLACE_EXISTING);
+                } else {
+                    try (var output = new ZipOutputStream(Files.newOutputStream(staged))) {
+                        for (var entries = next.entries(); entries.hasMoreElements();) {
+                            var entry = entries.nextElement();
+                            output.putNextEntry(new ZipEntry(entry.getName()));
+                            try (var in = next.getInputStream(entry)) { in.transferTo(output); }
+                            output.closeEntry();
+                        }
+                        output.putNextEntry(new ZipEntry(INVITE));
+                        output.write(previousInvite);
+                        output.closeEntry();
+                    }
+                }
+            }
+            Files.move(staged, destination, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } finally { Files.deleteIfExists(staged); }
     }
 
     private static JsonElement json(String url) throws Exception { return JsonParser.parseString(text(url)); }
@@ -868,14 +1063,22 @@ public final class Setup {
             var send = new JButton("Send command");
             var pair = new JButton("Player code");
             var admin = new JButton("Admin code");
+            var invite = new JButton("Copy invite");
             var stop = new JButton("Save and stop");
             var controls = new JPanel();
-            for (var item : new Component[]{command, send, pair, admin, stop}) controls.add(item);
+            for (var item : new Component[]{command, send, pair, admin, invite, stop}) controls.add(item);
             var writer = new PrintWriter(child.getOutputStream(), true);
             send.addActionListener(e -> { writer.println(command.getText()); command.setText(""); });
             command.addActionListener(e -> send.doClick());
             pair.addActionListener(e -> writer.println("dablink code"));
             admin.addActionListener(e -> writer.println("dablink admin-code"));
+            invite.setEnabled(Files.isRegularFile(directory.resolve("dabois-invite.txt")));
+            invite.addActionListener(e -> {
+                try {
+                    String text = Files.readString(directory.resolve("dabois-invite.txt"));
+                    Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(text), null);
+                } catch (IOException | IllegalStateException error) { message("Could not copy the invite. Open dabois-invite.txt in the server folder."); }
+            });
             stop.addActionListener(e -> writer.println("stop"));
             view.add(new JScrollPane(output));
             view.add(controls, BorderLayout.SOUTH);

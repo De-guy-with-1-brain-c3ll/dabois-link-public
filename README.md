@@ -6,6 +6,8 @@ DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A host-specif
 
 ## Get started
 
+On x64 Windows, download and run the Play or Host EXE from the [setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/). Play uses a detected launcher and only asks about HMCL if it finds none. Host asks for EULA acceptance before creating and starting the Paper server. Java and the DABOIS dependencies come in the EXE. Minecraft can fetch its original game files on first launch.
+
 - **Hosting on Radmin?** Use **Host DABOIS** for Windows or Linux. Select **Set up Radmin** if your client is missing, then connect to a private Radmin network. Accept the Minecraft EULA and select **Install**. Setup detects the VPN address, installs Paper and voice chat, and starts the server in a window with both pairing codes.
 - **Joining?** Use **Play DABOIS** for Windows, macOS, or Linux. Join the host’s private Radmin network, select the invite JAR from your host, and install the Fabric profile. In Minecraft, open **Multiplayer → Pair server** and enter your player code. Your server is saved for future sessions.
 - **Using another launcher?** Setup detects official and HMCL game folders and compatible Fabric 26.3 instances. **Find Minecraft on this computer** searches for portable installs. **Create an importable launcher profile** exports a `.mrpack` or CurseForge ZIP for launchers with their own instance manager. Use **Browse** for game folders outside the search locations.

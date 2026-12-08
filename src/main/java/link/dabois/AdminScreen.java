@@ -343,7 +343,7 @@ public final class AdminScreen extends Screen {
         rebuildWidgets();
         Thread.startVirtualThread(() -> {
             try {
-                var invite = Guest.Invite.packaged();
+                var invite = PairScreen.administratorInvite();
                 JsonObject response = AdminClient.request(invite, PairScreen.storage(invite), payload);
                 minecraft.execute(() -> accept(payload.get("action").getAsString(), response));
             } catch (IOException | RuntimeException e) {

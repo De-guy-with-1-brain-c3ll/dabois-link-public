@@ -32,27 +32,27 @@
 
     <section id="downloads">
       <h2>Downloads</h2>
-      <p>These downloads are for the 0.8.0 prerelease. The new single-player host flow has passed local tests. A two-player in-game session is still unverified.</p>
+      <p>On Windows, download and run one EXE. The installer includes Java and the DABOIS dependencies. Minecraft can download its own files on first launch.</p>
       <div class="downloads">
         <div class="panel"><h3>Play installer</h3><div class="links">
-          <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Play-Windows.zip">Windows</a>
+          <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/DABOIS-Play-Windows.exe">Windows EXE</a>
           <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Play-Mac.zip">Mac</a>
           <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Play-Linux.zip">Linux</a>
         </div></div>
         <div class="panel"><h3>Paper server installer</h3><div class="links">
-          <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Host-Windows.zip">Windows</a>
+          <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/DABOIS-Host-Windows.exe">Windows EXE</a>
           <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/DABOIS-Host-Linux.zip">Linux</a>
         </div></div>
       </div>
-      <p class="small">Already using Fabric 26.3? Install the <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.0/dabois-link.jar">Fabric mod JAR</a> in your profile’s <code>mods</code> folder. <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/tag/v0.8.0">Release notes and checksums</a></p>
+      <p class="small">Already using Fabric 26.3? Install the <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar">Fabric mod JAR</a> in your profile’s <code>mods</code> folder. <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/tag/v0.8.1">Release notes and checksums</a></p>
     </section>
 
     <section id="play">
       <h2>Join a friend</h2>
       <ol>
-        <li><strong>Extract the Play ZIP.</strong> Open <b>Play DABOIS.cmd</b> on Windows, <b>Play DABOIS.command</b> on Mac, or <b>Play DABOIS.sh</b> on Linux.</li>
-        <li><strong>Choose a launcher.</strong> Use your existing Minecraft launcher, or choose a fresh HMCL installation. If your game is in an unusual folder, click <b>Find Minecraft</b> or <b>Browse</b>. Use <b>Create an importable launcher profile</b> if your launcher manages separate instances.</li>
-        <li><strong>Check what the host sent you.</strong> For a dedicated server, select its invite JAR in Setup. For a single-player world, leave the JAR field blank and keep the text invite handy. If the host uses Radmin, use <b>Set up Radmin</b> and join their private network before connecting.</li>
+        <li><strong>Run the Play installer.</strong> On Windows, open <b>DABOIS-Play-Windows.exe</b>. It uses a compatible launcher automatically. If it finds none, choose <b>Continue</b> to install HMCL or <b>No</b> to exit. On Mac or Linux, extract the ZIP and open <b>Play DABOIS.command</b> or <b>Play DABOIS.sh</b>.</li>
+        <li><strong>Open the prepared Fabric profile.</strong> On Mac or Linux, the wizard can also find portable installs or export a profile for an instance-based launcher.</li>
+        <li><strong>Keep the host’s text invite handy.</strong> The Windows EXE works with a text invite for a dedicated server or a single-player world. Older dedicated servers may provide a friends JAR to install in the Fabric profile’s <code>mods</code> folder. Join the host’s private network before connecting if they use Radmin.</li>
         <li><strong>Pair in Minecraft.</strong> Launch the Fabric 26.3 profile. Open <b>Multiplayer → Pair server</b>. Paste the text invite if you received one, enter the four-digit code, and click <b>Pair</b>. The server is saved for next time.</li>
       </ol>
     </section>
@@ -70,9 +70,9 @@
     <section id="server">
       <h2>Run a dedicated Paper server</h2>
       <ol>
-        <li><strong>Connect your host to Radmin.</strong> Start the Host installer on Windows or Linux. Use <b>Set up Radmin</b> if needed and create or join a private network. Approve the system adapter prompt when requested. The bundled setup path uses the Apple Silicon client on Mac and OpenRad on x86-64 Linux.</li>
-        <li><strong>Install and start.</strong> Choose a new server folder. Check the detected Radmin address, read and accept the Minecraft EULA, then select <b>Install</b>. Setup downloads Paper and opens the server window.</li>
-        <li><strong>Invite your players.</strong> Send the <code>dabois-link-friends.jar</code> from your new server folder, the player code in the server window, and the private Radmin network details.</li>
+        <li><strong>Choose a network.</strong> The Windows EXE uses the active Radmin address when available and otherwise uses your local network. For friends outside your home, join a shared Radmin network before setting up the server. The Linux wizard includes a Radmin setup button.</li>
+        <li><strong>Install and start.</strong> On Windows, run <b>DABOIS-Host-Windows.exe</b> and select <b>Continue</b> if you accept the Minecraft EULA. Setup creates the server folder and opens the server window. On Linux, follow the wizard.</li>
+        <li><strong>Invite your players.</strong> Click <b>Copy invite</b> in the server window and send the text and player code. Guests paste both under <b>Multiplayer → Pair server</b>. Share the private Radmin network details if you use Radmin.</li>
         <li><strong>Pair yourself as admin.</strong> Enter the one-time admin code in Minecraft’s <b>Pair server</b> screen. Open <b>Server Admin</b> to manage the server. Keep the admin code private.</li>
       </ol>
       <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public#manual-fabric-host-setup">Manual Fabric server setup ↗</a>

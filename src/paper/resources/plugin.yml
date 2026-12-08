@@ -1,5 +1,5 @@
 name: DABOISLink
-version: 0.8.0
+version: 0.8.1
 main: link.dabois.PaperLink
 api-version: '26.3'
 description: DABOIS pairing, play, and server administration for Paper
