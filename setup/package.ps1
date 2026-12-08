@@ -12,7 +12,8 @@ param(
     [string]$PaperVoice,
     [string]$FabricBundle,
     [ValidateSet('Play','Host')] [string[]]$WindowsRole = @('Play','Host'),
-    [switch]$StandaloneWizard
+    [switch]$StandaloneWizard,
+    [switch]$PaperOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -23,20 +24,30 @@ $classes = Join-Path $stage 'classes'
 $payload = Join-Path $classes 'payload'
 New-Item -ItemType Directory -Path $output,$payload -Force | Out-Null
 $utf8 = [Text.UTF8Encoding]::new($false)
-$voiceHash = 'f2de66761c0f249bb0f9a4b348f98b97ab4e89d3ed3fd37638420364b7431b757933aa08c0cc3e7ba3dd85a602d6c2de313c2309fc587e93cabf31fc5f6df27e'
-if (!$VoiceJar) {
-    $VoiceJar = Join-Path $stage 'voice.jar'
-    Invoke-WebRequest -Uri 'https://cdn.modrinth.com/data/9eGKb6K1/versions/x9jLR94Q/voicechat-fabric-2.6.27%2B26.3.jar' -OutFile $VoiceJar -TimeoutSec 60
+if (!$PaperOnly) {
+    $voiceHash = 'f2de66761c0f249bb0f9a4b348f98b97ab4e89d3ed3fd37638420364b7431b757933aa08c0cc3e7ba3dd85a602d6c2de313c2309fc587e93cabf31fc5f6df27e'
+    if (!$VoiceJar) {
+        $VoiceJar = Join-Path $stage 'voice.jar'
+        Invoke-WebRequest -Uri 'https://cdn.modrinth.com/data/9eGKb6K1/versions/x9jLR94Q/voicechat-fabric-2.6.27%2B26.3.jar' -OutFile $VoiceJar -TimeoutSec 60
+    }
+    if ((Get-FileHash -LiteralPath $VoiceJar -Algorithm SHA512).Hash -ine $voiceHash) {
+        throw 'Simple Voice Chat failed its publisher checksum.'
+    }
+    Copy-Item -LiteralPath $VoiceJar -Destination (Join-Path $payload 'voice.jar')
 }
-if ((Get-FileHash -LiteralPath $VoiceJar -Algorithm SHA512).Hash -ine $voiceHash) {
-    throw 'Simple Voice Chat failed its publisher checksum.'
-}
-Copy-Item -LiteralPath $VoiceJar -Destination (Join-Path $payload 'voice.jar')
 Copy-Item -LiteralPath $ModJar -Destination (Join-Path $payload 'server-mod.jar')
 if ($PaperPlugin) {
     Copy-Item -LiteralPath $PaperPlugin -Destination (Join-Path $payload 'paper-plugin.jar')
 }
-if ($WindowsRuntime -or $StandaloneWizard) {
+if ($PaperOnly) {
+    if (!$PaperPlugin -or !$PaperRuntime) { throw 'Specify the plugin and runtime with -PaperPlugin and -PaperRuntime.' }
+    if ((Get-FileHash -LiteralPath $PaperRuntime).Hash -ine '2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364') {
+        throw 'The bundled Paper runtime failed verification.'
+    }
+    Copy-Item -LiteralPath $PaperRuntime -Destination (Join-Path $payload 'paper-runtime.jar')
+    New-Item -ItemType File -Path (Join-Path $payload 'paper-only') | Out-Null
+}
+if (!$PaperOnly -and ($WindowsRuntime -or $StandaloneWizard)) {
     if (!$PaperPlugin -or !$PaperRuntime -or !$PaperVoice -or !$FabricBundle) { throw 'Windows installers require the bundled Paper and Fabric dependencies.' }
     if ((Get-FileHash -LiteralPath $PaperRuntime).Hash -ine '2279e4e07120679c8847eee24565b37494b8189b7fd9f33767a3757f2f041364' -or
         (Get-FileHash -Algorithm SHA512 -LiteralPath $PaperVoice).Hash -ine '9d55c64e79289da87b6c51295124477b4061f5820bd68370c1f6b82137c7ca19d5db7bc05828f12091f23c6ddf1b328b8c5018d4df85fa7c3ddacc6f8f114abe') { throw 'A bundled server dependency failed verification.' }
@@ -44,14 +55,16 @@ if ($WindowsRuntime -or $StandaloneWizard) {
     Copy-Item -LiteralPath $PaperVoice -Destination (Join-Path $payload 'paper-voice.jar')
     Copy-Item -Recurse -LiteralPath $FabricBundle -Destination (Join-Path $payload 'fabric')
 }
-if (!$HmclJar) {
-    $HmclJar = Join-Path $stage 'HMCL-3.16.4.jar'
-    Invoke-WebRequest -Uri 'https://github.com/HMCL-dev/HMCL/releases/download/v3.16.4/HMCL-3.16.4.jar' -OutFile $HmclJar -TimeoutSec 90
+if (!$PaperOnly) {
+    if (!$HmclJar) {
+        $HmclJar = Join-Path $stage 'HMCL-3.16.4.jar'
+        Invoke-WebRequest -Uri 'https://github.com/HMCL-dev/HMCL/releases/download/v3.16.4/HMCL-3.16.4.jar' -OutFile $HmclJar -TimeoutSec 90
+    }
+    if ((Get-FileHash -LiteralPath $HmclJar -Algorithm SHA256).Hash -ine '98f0123f38e86a606aa583f74d21ae74128679e921ea7ec0c43ab26303767e9e') {
+        throw 'The official HMCL launcher failed checksum verification.'
+    }
+    Copy-Item -LiteralPath $HmclJar -Destination (Join-Path $payload 'hmcl.jar')
 }
-if ((Get-FileHash -LiteralPath $HmclJar -Algorithm SHA256).Hash -ine '98f0123f38e86a606aa583f74d21ae74128679e921ea7ec0c43ab26303767e9e') {
-    throw 'The official HMCL launcher failed checksum verification.'
-}
-Copy-Item -LiteralPath $HmclJar -Destination (Join-Path $payload 'hmcl.jar')
 if ($FriendsJar) {
     $invite = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $FriendsJar).Path)
     try {
@@ -76,6 +89,10 @@ $wizard = Join-Path $stage 'DABOIS-Setup.jar'
 if ($LASTEXITCODE) { throw 'Could not package the setup interface.' }
 & java -jar $wizard --verify
 if ($LASTEXITCODE) { throw 'The setup interface failed verification.' }
+if ($PaperOnly) {
+    Copy-Item -LiteralPath $wizard -Destination (Join-Path $output 'DABOIS-Paper-Setup.jar') -Force
+    return
+}
 $clientWizard = $wizard
 if ($FriendsJar) {
     $clientWizard = Join-Path $stage 'DABOIS-Player-Setup.jar'

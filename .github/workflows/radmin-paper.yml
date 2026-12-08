@@ -1,4 +1,4 @@
-name: Radmin and Paper installers
+name: Paper setup and client mod
 
 on:
   workflow_dispatch:
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  installers:
+  jars:
     runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
@@ -39,17 +39,17 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           java -cp "test-classes;$jar;$gson" link.dabois.GitHubUpdatesTest
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Build the installer ZIPs
+      - name: Build the Paper setup JAR
         shell: pwsh
         run: |
           $gson = Get-ChildItem build/deps -Filter '*gson-*.jar' | Select-Object -First 1
           if (!$gson) { throw 'Gson was not found.' }
-          ./setup/package.ps1 -ModJar build/dabois-link.jar -PaperPlugin build/dabois-link-paper.jar -GsonJar $gson.FullName
+          ./setup/package.ps1 -ModJar build/dabois-link.jar -PaperPlugin build/dabois-link-paper.jar -GsonJar $gson.FullName -PaperOnly -PaperRuntime build/paper.jar
       - uses: actions/upload-artifact@v4
         with:
-          name: DABOIS-Radmin-Installers
+          name: DABOIS-JARs
           path: |
-            build/setup-packages/*.zip
+            build/setup-packages/DABOIS-Paper-Setup.jar
             build/dabois-link.jar
             build/dabois-link-paper.jar
           if-no-files-found: error

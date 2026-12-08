@@ -17,51 +17,42 @@
   <main class="shell guide">
     <section aria-labelledby="guide-title">
       <h1 id="guide-title">Setup guide</h1>
-      <p class="intro">Use Play to join friends or share a world from Minecraft. Use Host to run a dedicated Paper server that stays open after you exit the game.</p>
-      <p>These installers target Minecraft Java 26.3. Each download includes the Java runtime and DABOIS setup files. Minecraft or Paper can fetch original game files on first launch.</p>
-    </section>
-    <section id="open">
-      <h2>Open the file for your computer</h2>
-      <div class="os-grid">
-        <article class="panel"><h3>Windows</h3><p>Double-click <code>DABOIS-Play-Windows.exe</code> or <code>DABOIS-Host-Windows.exe</code> in Downloads. The release executables support x64 Windows and are unsigned.</p></article>
-        <article class="panel"><h3>macOS</h3><p>Download the <code>.command</code> file for Apple Silicon. In Terminal, run one of these commands from Downloads.</p><code class="command">sh ./DABOIS-Play-Mac.command</code><code class="command">sh ./DABOIS-Host-Mac.command</code></article>
-        <article class="panel"><h3>Linux</h3><p>Download the x86-64 <code>.run</code> file. Open a terminal in Downloads under your normal desktop account.</p><code class="command">sh ./DABOIS-Play-Linux.run</code><code class="command">sh ./DABOIS-Host-Linux.run</code></article>
-      </div>
-      <p class="small">Run the command that matches the file you downloaded. These are desktop installers. For a terminal-only server, follow the <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public#manual-fabric-host-setup">manual Fabric server instructions</a>.</p>
+      <p class="intro">Drop the DABOIS Link JAR into your Fabric profile to join a friend or host a world from Minecraft.</p>
     </section>
     <section id="player">
-      <h2>Join a friend</h2>
-      <div class="steps-layout">
-        <ol>
-          <li><strong>Run Play.</strong> Setup looks for your Minecraft launcher. Select the Fabric 26.3 profile you want to use or choose to create a fresh DABOIS profile. If setup finds no launcher, it asks before installing HMCL.</li>
-          <li><strong>Open the selected profile.</strong> Start Minecraft from your launcher. If setup detects an instance manager without a compatible profile, import the <code>DABOIS.mrpack</code> it creates.</li>
-          <li><strong>Get your friend’s invite and four-digit code.</strong> If they use Radmin, join their private Radmin network first. If you’re on the same local network and the host gave you a LAN invite, you can pair directly.</li>
-          <li><strong>Pair once.</strong> Go to <b>Multiplayer → Pair server</b>, paste the invite, enter the code, and click <b>Pair</b>. Select the saved entry in Multiplayer to join now or later.</li>
-        </ol>
-        <figure class="screenshot"><a href="screenshots/windows-play.png"><img src="screenshots/windows-play.png" alt="The Play installer profile picker with a selected Fabric profile" loading="lazy"></a><figcaption>Choose a profile in Play setup. The screenshot uses example profiles.</figcaption></figure>
+      <h2>Install the mod and join a friend</h2>
+      <ol>
+        <li><strong>Choose your profile.</strong> Use Minecraft Java 26.3 with Fabric Loader 0.20.1 or later. If you need a profile, use your launcher’s Fabric option or <a href="https://fabricmc.net/use/installer/">Fabric’s setup tool</a> for the official launcher.</li>
+        <li><strong>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar">dabois-link.jar</a>.</strong> Leave it as a JAR.</li>
+        <li><strong>Open that profile’s game folder.</strong> In HMCL or another launcher that manages separate instances, open the folder for the exact profile you play. Open or create its <code>mods</code> folder, then drag the JAR into it. If you’re upgrading, replace the older DABOIS Link JAR.</li>
+        <li><strong>Launch the Fabric profile and pair.</strong> Open <b>Multiplayer → Pair server</b>, paste your friend’s invite, enter their four-digit code, and click <b>Pair</b>. The server is saved in Multiplayer. For a Radmin invite, join the host’s private Radmin network first.</li>
+      </ol>
+      <h3>Default game folders in the official launcher</h3>
+      <div class="os-grid">
+        <article class="panel"><h3>Windows</h3><p>Paste this into File Explorer’s address bar.</p><code>%APPDATA%\.minecraft</code></article>
+        <article class="panel"><h3>macOS</h3><p>In Finder, press <kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> and enter this path.</p><code>~/Library/Application Support/minecraft</code></article>
+        <article class="panel"><h3>Linux</h3><p>Open your home folder and show hidden files.</p><code>~/.minecraft</code></article>
       </div>
+      <p class="small">If the profile has a custom Game Directory, use that folder instead. This release supports Fabric for Minecraft Java 26.3.</p>
     </section>
     <section id="world">
       <h2>Host while you play</h2>
       <ol>
-        <li><strong>Install Play and open your world.</strong> Start the chosen Fabric 26.3 profile and load your single-player save.</li>
+        <li><strong>Add the mod and open your world.</strong> Start the chosen Fabric 26.3 profile and load your single-player save.</li>
         <li><strong>Open Esc → Host World.</strong> Choose an address your friends can reach. Use the local address on the same network or a Radmin address for friends on your private Radmin network. Direct public access requires a reachable public address and any necessary port forwarding.</li>
         <li><strong>Start hosting and share the invite.</strong> Send the text from <b>Copy world invite</b> and the four-digit code from <b>Copy pairing code</b>. Keep the world open while friends play.</li>
         <li><strong>Stop when you’re done.</strong> Click <b>Stop hosting</b> or leave the world. Reuse the same address and port for their saved entry on the next session.</li>
       </ol>
     </section>
     <section id="server">
-      <h2>Start a dedicated Paper server</h2>
-      <div class="steps-layout">
-        <ol>
-          <li><strong>Choose your network before installing.</strong> The installer uses your Radmin address if it detects an active adapter. Otherwise, it uses your local network address. Connect to your private Radmin network first if friends are joining over it.</li>
-          <li><strong>Run Host.</strong> Read the <a href="https://www.minecraft.net/eula">Minecraft EULA</a> and select <b>Continue</b> if you accept. The installer creates <code>DABOIS Server</code> in your home folder and opens the server console.</li>
-          <li><strong>Invite the players.</strong> Click <b>Copy invite</b> and <b>Player code</b>. Send both to guests. They enter them under <b>Multiplayer → Pair server</b>.</li>
-          <li><strong>Pair as admin.</strong> Click <b>Admin code</b> in your server console. Enter the invite and the one-time admin code in Minecraft’s pairing screen. Open <b>Server Admin</b> to manage the server. Keep this code private.</li>
-          <li><strong>Start or stop again.</strong> Use <b>Save and stop</b> in the server console. To host later, run Host again or open the Start DABOIS file inside your server folder.</li>
-        </ol>
-        <figure class="screenshot"><a href="screenshots/windows-host.png"><img src="screenshots/windows-host.png" alt="The Host installer asks whether to continue after accepting the Minecraft EULA" loading="lazy"></a><figcaption>Host setup asks for EULA acceptance before preparing the server.</figcaption></figure>
-      </div>
+      <h2>Start a new Paper server</h2>
+      <ol>
+        <li><strong>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.4/DABOIS-Paper-Setup.jar">DABOIS-Paper-Setup.jar</a>.</strong> On Windows, macOS, or Linux, open it with Java 25 or run this command from Downloads.<code class="command">java -jar DABOIS-Paper-Setup.jar</code></li>
+        <li><strong>Choose how friends will connect.</strong> Keep the detected local address for LAN play. For friends joining over Radmin, join that private network first and use your Radmin address.</li>
+        <li><strong>Accept the <a href="https://www.minecraft.net/eula">Minecraft EULA</a> and select Install.</strong> Setup verifies and unpacks Paper for Minecraft 26.3, then places the DABOIS plugin in the server’s <code>plugins</code> folder. By default it creates <code>DABOIS Server</code> in your home folder or the next numbered folder if that name is already in use.</li>
+        <li><strong>Start the server and invite your friends.</strong> Select <b>Start server</b> and wait for Paper to finish loading. Paper may download original Minecraft files on first start. Use <b>Copy invite</b> and <b>Player code</b> to share both with your players. Keep the separate <b>Admin code</b> private and use it to pair your own client.</li>
+        <li><strong>Return to the same server later.</strong> Use the Start DABOIS script inside that server’s folder. On macOS or Linux, run <code>sh "./Start DABOIS.command"</code> or <code>sh "./Start DABOIS.sh"</code> from that folder.</li>
+      </ol>
     </section>
     <section id="help" class="panel help">
       <h2>Troubleshooting</h2>

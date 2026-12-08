@@ -6,16 +6,11 @@ DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A host-specif
 
 ## Get started
 
-Download one Play or Host installer for x64 Windows, Apple Silicon macOS, or x86-64 Linux. Play detects launchers and asks which compatible profile to install into. It only asks about HMCL if it finds no launcher. Host asks for EULA acceptance before creating and starting the Paper server. Each installer includes Java and the DABOIS dependencies. Minecraft can fetch its original game files on first launch.
+1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar).
+2. Put the JAR in the `mods` folder of your Minecraft Java 26.3 profile with Fabric Loader 0.20.1 or later.
+3. Launch that profile and open **Multiplayer → Pair server**. Paste the host’s invite and enter their four-digit player code. If the invite uses Radmin, join that private network first.
 
-- **Hosting on Radmin?** Use **Host DABOIS** for Windows or Linux. Select **Set up Radmin** if your client is missing, then connect to a private Radmin network. Accept the Minecraft EULA and select **Install**. Setup detects the VPN address, installs Paper and voice chat, and starts the server in a window with both pairing codes.
-- **Joining?** Use **Play DABOIS** for Windows, macOS, or Linux. Join the host’s private Radmin network, select the invite JAR from your host, and install the Fabric profile. In Minecraft, open **Multiplayer → Pair server** and enter your player code. Your server is saved for future sessions.
-- **Using another launcher?** Setup detects official and HMCL game folders and compatible Fabric 26.3 instances. **Find Minecraft on this computer** searches for portable installs. **Create an importable launcher profile** exports a `.mrpack` or CurseForge ZIP for launchers with their own instance manager. Use **Browse** for game folders outside the search locations.
-- **Managing the server?** Enter the one-time admin code in **Pair server**. **Server Admin → Codes** shows the current codes. The admin code expires after one use or 15 minutes. Keep it private. Share the invite JAR and the four-digit player code with players.
-
-The Radmin packages use official Radmin VPN on Windows, the native [Radmin VPN Mac](https://github.com/islamyus/radmin-vpn-mac) client on Apple Silicon, and [OpenRad](https://github.com/gringoestrangeiro/openrad) on x86-64 Linux. First-time network membership and system adapter approval take place in the VPN client. The Paper game and voice ports stay on loopback, and the DABOIS Link listener binds to the Radmin address.
-
-Each host generates their own invite. Keep server certificates, pairing files, and VPN identities private. Paper setup accepts offline HMCL profiles through device pairing. Fabric setup and the embedded ZeroTier workflow are still available for existing deployments.
+To host a single-player world or run a dedicated Paper server, follow the [setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/instructions.html).
 
 ## Updates from GitHub
 

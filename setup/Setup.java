@@ -63,8 +63,8 @@ public final class Setup {
         this.server = server;
         if (quick) return;
         Path home = Path.of(System.getProperty("user.home"));
-        location.setText((server ? home.resolve("DABOIS Server") : defaultGame(home)).toString());
-        connection.setText(server ? (includesPaper() ? radminAddress() : "localhost") : "");
+        location.setText((server ? newServerFolder(home) : defaultGame(home)).toString());
+        connection.setText(server ? (paperOnly() ? paperAddress() : includesPaper() ? radminAddress() : "localhost") : "");
         var form = new JPanel();
         form.setBorder(BorderFactory.createEmptyBorder(20, 22, 20, 22));
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
@@ -74,7 +74,7 @@ public final class Setup {
         form.add(title);
         form.add(Box.createVerticalStrut(10));
         addText(form, server
-                ? (includesPaper() ? "Create a private Radmin server with Paper and DABOIS Link."
+                ? (includesPaper() ? "Create a new Minecraft 26.3 server with Paper and DABOIS Link."
                     : "Create a new Minecraft 26.3 server with Fabric, DABOIS Link and voice chat.")
                 : "Set up Minecraft 26.3 with Fabric, DABOIS Link and voice chat.");
         if (!server) {
@@ -90,13 +90,13 @@ public final class Setup {
                     ? home.resolve("DABOIS Launcher") : existing).toString()));
         }
         addField(form, server ? "New server folder" : "Launcher or game folder", location, () -> choose(location, true));
-        addField(form, server ? (includesPaper() ? "Radmin address" : "Address players can reach")
+        addField(form, server ? (includesPaper() ? "Local or Radmin address" : "Address players can reach")
                         : "Dedicated server invite JAR (optional)",
-                connection, server ? (includesPaper() ? () -> connection.setText(radminAddress()) : null)
+                connection, server ? (includesPaper() ? () -> connection.setText(paperOnly() ? paperAddress() : radminAddress()) : null)
                         : () -> choose(connection, false));
         if (server) {
             addField(form, "Public connection port", port, null);
-            addText(form, includesPaper() ? "Connect to your private Radmin network first. Setup can detect its 26.x.x.x address."
+            addText(form, includesPaper() ? "Use your local address for LAN play, or connect to your private Radmin network first."
                     : "Use localhost for a test on this computer. For remote players, enter your reachable host or relay.");
             agreement.setAlignmentX(Component.LEFT_ALIGNMENT);
             form.add(agreement);
@@ -157,7 +157,9 @@ public final class Setup {
     public static void main(String[] args) {
         applyTheme();
         if (args.length == 1 && args[0].equals("--verify")) {
-            for (String file : new String[]{"server-mod.jar", "voice.jar", "hmcl.jar"}) {
+            String[] required = paperOnly() ? new String[]{"server-mod.jar", "paper-plugin.jar", "paper-runtime.jar"}
+                    : new String[]{"server-mod.jar", "voice.jar", "hmcl.jar"};
+            for (String file : required) {
                 if (Setup.class.getResource("/payload/" + file) == null) throw new IllegalStateException("Missing " + file);
             }
             System.out.println("Setup bundle verified.");
@@ -178,6 +180,10 @@ public final class Setup {
                 ui.open.setEnabled(true);
                 ui.console();
             });
+            return;
+        }
+        if (paperOnly()) {
+            SwingUtilities.invokeLater(() -> new Setup(true));
             return;
         }
         if (args.length == 1 && (args[0].equals("quick-play") || args[0].equals("quick-server"))) {
@@ -825,6 +831,28 @@ public final class Setup {
         }
     }
 
+    private static String paperAddress() {
+        String address = radminAddress();
+        if (!address.isEmpty()) return address;
+        try {
+            return localAddress();
+        } catch (SocketException e) {
+            return "127.0.0.1";
+        }
+    }
+
+    private static boolean paperOnly() {
+        return Setup.class.getResource("/payload/paper-only") != null;
+    }
+
+    private static Path newServerFolder(Path home) {
+        Path target = home.resolve("DABOIS Server");
+        for (int number = 2; Files.exists(target, LinkOption.NOFOLLOW_LINKS); number++) {
+            target = home.resolve("DABOIS Server " + number);
+        }
+        return target;
+    }
+
     private static Path installServer(Path target, String address, int publicPort) throws Exception {
         return installServer(target, address, publicPort, false);
     }
@@ -832,9 +860,9 @@ public final class Setup {
     private static Path installServer(Path target, String address, int publicPort, boolean quick) throws Exception {
         if (!address.matches("[A-Za-z0-9.:-]{1,253}")) throw new IOException("Enter a hostname or IP address.");
         boolean paper = includesPaper();
-        if (paper && ((!quick && !address.startsWith("26."))
+        if (paper && ((!quick && !paperOnly() && !address.startsWith("26."))
                 || NetworkInterface.getByInetAddress(InetAddress.getByName(address)) == null)) {
-            throw new IOException("Connect this computer to Radmin, then enter its local 26.x.x.x address.");
+            throw new IOException("Enter an address assigned to this computer. For Radmin, connect to its network first.");
         }
         if (Files.exists(target)) throw new IOException("Choose a new folder. Setup leaves existing servers and worlds alone.");
         Path parent = Files.createDirectories(target.getParent());
@@ -843,16 +871,24 @@ public final class Setup {
         try {
             if (paper) {
                 Path plugins = Files.createDirectory(work.resolve("plugins"));
-                payload("paper-plugin.jar", plugins.resolve("dabois-link-paper.jar"));
-                if (quick) {
+                if (paperOnly()) {
+                    Path runtime = work.resolve("paper.jar");
+                    payload("paper-runtime.jar", runtime);
+                    if (!hash(runtime, PAPER_SHA256).equalsIgnoreCase(PAPER_SHA256)) {
+                        throw new IOException("The bundled Paper server failed verification.");
+                    }
+                } else if (quick) {
                     payload("paper-runtime.jar", work.resolve("paper.jar"));
                     payload("paper-voice.jar", plugins.resolve("voicechat-bukkit.jar"));
                 } else {
                     download(PAPER_URL, PAPER_SHA256, work.resolve("paper.jar"));
                     download(PAPER_VOICE_URL, PAPER_VOICE_SHA512, plugins.resolve("voicechat-bukkit.jar"));
                 }
-                Path voice = Files.createDirectory(plugins.resolve("voicechat"));
-                Files.writeString(voice.resolve("voicechat-server.properties"), "bind_address=127.0.0.1\nport=24454\n");
+                payload("paper-plugin.jar", plugins.resolve("dabois-link-paper.jar"));
+                if (!paperOnly()) {
+                    Path voice = Files.createDirectory(plugins.resolve("voicechat"));
+                    Files.writeString(voice.resolve("voicechat-server.properties"), "bind_address=127.0.0.1\nport=24454\n");
+                }
             } else {
                 Path mods = Files.createDirectory(work.resolve("mods"));
                 payload("server-mod.jar", mods.resolve("dabois-link.jar"));
@@ -877,7 +913,7 @@ public final class Setup {
             if (paper) Files.createFile(modConfig.resolve("restart.enabled"));
             Files.writeString(modConfig.resolve("server.properties"), paper
                     ? "listenAddress=" + address + "\n" + (address.startsWith("26.") ? "radminHost=" + address + "\n" : "")
-                    + "voicePort=24454\n" : "voicePort=24454\n");
+                    + (paperOnly() ? "" : "voicePort=24454\n") : "voicePort=24454\n");
             Path source = work.resolve("client-mod.jar");
             if (paper) payload("server-mod.jar", source);
             run(work, "-cp", paper ? source.getFileName().toString() : "mods/dabois-link.jar", "link.dabois.HostSetup",
