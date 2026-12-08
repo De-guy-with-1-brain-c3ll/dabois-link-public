@@ -6,3 +6,73 @@
 @media(max-width:720px){.steps-layout{grid-template-columns:1fr;gap:4px}.steps-layout .screenshot{margin-bottom:14px}}
 .guide h1{font-size:clamp(44px,7vw,72px);line-height:1}.os-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.command{display:block;margin-bottom:8px;font-size:13px}.guide .intro{max-width:65ch}
 @media(max-width:785px){.os-grid{grid-template-columns:1fr}}
+
+:root {
+  --bg: #090b13;
+  --box: #111623f2;
+  --line: #323b54;
+  --ink: #f3f5ff;
+  --muted: #bec8dc;
+  --lime: #b7f69a;
+  --mint: #79eadd;
+  --violet: #c1aeff;
+  --pink: #f7a9d8;
+}
+
+body {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 82% 13%, #231936, transparent 40rem),
+    radial-gradient(ellipse at 9% 62%, #102829, transparent 36rem),
+    var(--bg);
+}
+
+.triangle-grid {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.topbar { border-bottom: 1px solid var(--line); }
+.topbar nav a:hover { color: var(--mint); }
+.hero { background: none; }
+.hero h1, .guide h1 {
+  background: linear-gradient(115deg, var(--ink) 25%, var(--mint) 68%, var(--violet));
+  background-clip: text;
+  color: transparent;
+}
+
+.hero > div:first-child {
+  text-shadow: 0 2px 20px #090b1380;
+}
+
+.platform { color: var(--mint); }
+.button {
+  background: linear-gradient(110deg, var(--lime), var(--mint));
+  color: #0c2020;
+  text-shadow: none;
+}
+.button:hover { box-shadow: 0 0 24px #79eadd55; }
+
+.quick a, .panel, .screenshot {
+  --accent: var(--mint);
+  border-top-color: var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 12px 30px #04061255;
+  transform: scale(var(--entry-scale, 1));
+  transform-origin: center top;
+}
+
+.quick a:nth-child(2), .panel:nth-child(2), .help { --accent: var(--violet); }
+.quick a:nth-child(3), .panel:nth-child(3) { --accent: var(--pink); }
+.quick b, .links a { color: var(--accent); }
+.quick a:hover, .links a:hover { border-color: var(--accent); }
+.links a:hover { background: #232d41; }
+code { background: #232b40; }
+
+@media (prefers-reduced-motion: reduce) {
+  .quick a, .panel, .screenshot { transform: none; }
+}
