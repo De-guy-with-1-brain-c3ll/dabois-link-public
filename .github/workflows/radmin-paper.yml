@@ -39,12 +39,19 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           java -cp "test-classes;$jar;$gson" link.dabois.GitHubUpdatesTest
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - name: Build the Paper setup JAR
+      - name: Build the Paper setup JAR and Windows executable
         shell: pwsh
         run: |
           $gson = Get-ChildItem build/deps -Filter '*gson-*.jar' | Select-Object -First 1
           if (!$gson) { throw 'Gson was not found.' }
-          ./setup/package.ps1 -ModJar build/dabois-link.jar -PaperPlugin build/dabois-link-paper.jar -GsonJar $gson.FullName -PaperOnly -PaperRuntime build/paper.jar
+          $jmods = Join-Path $env:JAVA_HOME 'jmods'
+          jlink --module-path $jmods --add-modules ALL-MODULE-PATH --strip-debug --no-header-files --no-man-pages --output build/server-runtime
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./setup/package.ps1 -ModJar build/dabois-link.jar -PaperPlugin build/dabois-link-paper.jar -GsonJar $gson.FullName -PaperOnly -PaperRuntime build/paper.jar -WindowsRuntime build/server-runtime
+          $exe = (Resolve-Path build/setup-packages/DABOIS-Paper-Setup-Windows.exe).Path
+          $log = Join-Path $PWD 'build/paper-exe-verify.log'
+          $process = Start-Process -FilePath $exe -ArgumentList ('/verify "' + $log + '"') -Wait -PassThru
+          if ($process.ExitCode) { Get-Content -LiteralPath $log; exit $process.ExitCode }
       - name: Build and verify the client setup JAR
         shell: pwsh
         run: |
@@ -62,6 +69,7 @@ jobs:
           name: DABOIS-JARs
           path: |
             build/setup-packages/DABOIS-Paper-Setup.jar
+            build/setup-packages/DABOIS-Paper-Setup-Windows.exe
             build/setup-packages/DABOIS-Client-Setup.jar
             build/dabois-link.jar
             build/dabois-link-paper.jar

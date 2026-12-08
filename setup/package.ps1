@@ -96,7 +96,8 @@ if ($LASTEXITCODE) { throw 'Could not package the setup interface.' }
 if ($LASTEXITCODE) { throw 'The setup interface failed verification.' }
 if ($PaperOnly) {
     Copy-Item -LiteralPath $wizard -Destination (Join-Path $output 'DABOIS-Paper-Setup.jar') -Force
-    return
+    if (!$WindowsRuntime) { return }
+    $WindowsRole = @('Host')
 }
 if ($ClientOnly) {
     Copy-Item -LiteralPath $wizard -Destination (Join-Path $output 'DABOIS-Client-Setup.jar') -Force
@@ -119,6 +120,9 @@ if ($StandaloneWizard) {
 if ($WindowsRuntime) {
     $runtime = (Resolve-Path -LiteralPath $WindowsRuntime).Path
     if (!(Test-Path -LiteralPath (Join-Path $runtime 'bin/javaw.exe'))) { throw 'The bundled Windows Java runtime is missing.' }
+    if ($PaperOnly -and !(Test-Path -LiteralPath (Join-Path $runtime 'bin/keytool.exe'))) {
+        throw 'The Paper runtime needs keytool to create a pairing certificate.'
+    }
     $csc = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
     foreach ($role in $WindowsRole) {
         $selfExtract = New-Item -ItemType Directory -Path (Join-Path $stage "exe-$role")
@@ -127,7 +131,8 @@ if ($WindowsRuntime) {
         Copy-Item -LiteralPath $jar -Destination (Join-Path $selfExtract.FullName 'DABOIS-Setup.jar')
         $archive = Join-Path $stage "exe-$role.zip"
         [IO.Compression.ZipFile]::CreateFromDirectory($selfExtract.FullName, $archive)
-        $exe = Join-Path $output "DABOIS-$role-Windows.exe"
+        $exeName = if ($PaperOnly) { "DABOIS-Paper-Setup-Windows.exe" } else { "DABOIS-$role-Windows.exe" }
+        $exe = Join-Path $output $exeName
         $symbol = if ($role -eq 'Host') { 'HOST' } else { 'PLAYER' }
         & $csc /nologo /target:winexe /platform:x64 "/define:$symbol" "/out:$exe" "/resource:$archive,DABOIS.Payload" /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'WindowsBootstrap.cs')
         if ($LASTEXITCODE) { throw "Could not compile the $role installer." }
