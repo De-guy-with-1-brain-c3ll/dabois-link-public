@@ -6,7 +6,7 @@ DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A host-specif
 
 ## Get started
 
-Download [DABOIS Setup](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/#downloads) for Windows, macOS, or Linux. Open it and choose **Play** to find a Minecraft profile and prepare Fabric, or **Host a server** to create a fresh Paper server. If setup finds no profile, it saves the mod to your Desktop. You can also install it manually.
+For a dedicated Paper server, download [DABOIS Setup](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/#downloads) and choose **Host a server**. To play, install the mod JAR in your Fabric profile.
 
 1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar).
 2. Put the JAR in the `mods` folder of your Minecraft Java 26.3 profile with Fabric Loader 0.20.1 or later.
