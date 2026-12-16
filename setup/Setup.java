@@ -96,7 +96,7 @@ public final class Setup {
                         : () -> choose(connection, false));
         if (server) {
             addField(form, "Public connection port", port, null);
-            addText(form, includesPaper() ? "Use your local address for LAN play, or connect to your private Radmin network first."
+            addText(form, includesPaper() ? "Radmin VPN is installed automatically during setup. Use your local address for LAN play, or join your private Radmin network."
                     : "Use localhost for a test on this computer. For remote players, enter your reachable host or relay.");
             agreement.setAlignmentX(Component.LEFT_ALIGNMENT);
             form.add(agreement);
@@ -107,12 +107,6 @@ public final class Setup {
         } else {
             addText(form, "Setup detects HMCL and the official Minecraft Launcher. For a fresh HMCL install, choose a new folder.");
             if (bundledInvite()) addText(form, "Your DABOIS server invite is included. Leave the invite field empty to use it.");
-        }
-        if (includesPaper()) {
-            var vpn = new JButton("Set up Radmin");
-            vpn.setAlignmentX(Component.LEFT_ALIGNMENT);
-            vpn.addActionListener(e -> installRadmin(vpn));
-            form.add(vpn);
         }
         if (!server) {
             var find = new JButton("Find Minecraft on this computer");
@@ -231,6 +225,10 @@ public final class Setup {
                 if (server) {
                     if (Files.isRegularFile(host.resolve("paper.jar"))) return host;
                     String address = radminAddress();
+                    if (address.isEmpty() && includesPaper()) {
+                        ensureRadmin(ui.progress);
+                        address = radminAddress();
+                    }
                     if (address.isEmpty()) address = localAddress();
                     return installServer(host, address, 25576, true);
                 }
@@ -596,7 +594,15 @@ public final class Setup {
         progress.setText("Installing… This can take a few minutes.");
         new SwingWorker<Path, Void>() {
             @Override protected Path doInBackground() throws Exception {
-                if (server) return installServer(destination, input, publicPort);
+                if (server) {
+                    String address = input;
+                    if (includesPaper()) {
+                        ensureRadmin(progress);
+                        String detected = radminAddress();
+                        if (!detected.isEmpty()) address = detected;
+                    }
+                    return installServer(destination, address, publicPort);
+                }
                 if (!input.isEmpty()) return installPlayer(destination, Path.of(input), fresh);
                 Path included = Files.createTempFile("dabois-invite-", ".jar");
                 try {
@@ -733,63 +739,54 @@ public final class Setup {
         }
     }
 
-    private void installRadmin(JButton button) {
-        button.setEnabled(false);
-        progress.setText("Preparing Radmin…");
-        new SwingWorker<Void, Void>() {
-            @Override protected Void doInBackground() throws Exception {
-                openRadmin();
-                return null;
-            }
-
-            @Override protected void done() {
-                button.setEnabled(true);
-                try {
-                    get();
-                    progress.setText("Join the host’s private Radmin network, then return here.");
-                } catch (InterruptedException error) {
-                    Thread.currentThread().interrupt();
-                } catch (ExecutionException error) {
-                    progress.setText("Radmin setup could not finish.");
-                    message(error.getCause().getMessage());
-                }
-            }
-        }.execute();
-    }
-
-    private static void openRadmin() throws Exception {
+    private static void ensureRadmin(JLabel progress) throws Exception {
+        if (!radminAddress().isEmpty()) return;
+        String os = System.getProperty("os.name");
         Path home = Path.of(System.getProperty("user.home"));
         Path downloads = Files.createDirectories(home.resolve(".dabois-setup/radmin"));
-        String os = System.getProperty("os.name");
         String arch = System.getProperty("os.arch");
-        if (os.startsWith("Mac")) {
+        if (os.startsWith("Windows")) {
+            SwingUtilities.invokeLater(() -> progress.setText("Installing Radmin VPN…"));
+            if (!windowsRadminInstalled()) {
+                Path installer = downloads.resolve("Radmin_VPN_2.1.4951.1.exe");
+                download(WINDOWS_RADMIN, WINDOWS_RADMIN_SHA256, installer);
+                Process child = new ProcessBuilder(installer.toString(), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
+                        .redirectErrorStream(true).start();
+                try (var stream = child.getInputStream()) { stream.transferTo(OutputStream.nullOutputStream()); }
+                if (child.waitFor() != 0 || !windowsRadminInstalled()) {
+                    throw new IOException("Radmin VPN could not be installed. Install it manually from radmin-vpn.com, then run setup again.");
+                }
+            }
+            if (radminAddress().isEmpty()) {
+                Path app = windowsRadminApp();
+                if (app != null) new ProcessBuilder(app.toString()).start();
+            }
+        } else if (os.startsWith("Mac")) {
+            SwingUtilities.invokeLater(() -> progress.setText("Preparing Radmin VPN…"));
             if (!arch.equals("aarch64")) throw new IOException("This Mac Radmin build requires Apple Silicon.");
             Path systemApp = Path.of("/Applications/Radmin VPN.app");
             Path userApp = home.resolve("Applications/Radmin VPN.app");
             if (Files.isDirectory(systemApp) || Files.isDirectory(userApp)) {
                 new ProcessBuilder("/usr/bin/open", Files.isDirectory(systemApp) ? systemApp.toString() : userApp.toString()).start();
-                return;
-            }
-            Path image = downloads.resolve("Radmin-VPN-Mac-0.3.3-arm64.dmg");
-            download(MAC_RADMIN, MAC_RADMIN_SHA256, image);
-            Files.createDirectories(userApp.getParent());
-            Path mount = Files.createTempDirectory(downloads, "mac-image-");
-            try {
-                runInstaller("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount.toString(), image.toString());
+            } else {
+                Path image = downloads.resolve("Radmin-VPN-Mac-0.3.3-arm64.dmg");
+                download(MAC_RADMIN, MAC_RADMIN_SHA256, image);
+                Files.createDirectories(userApp.getParent());
+                Path mount = Files.createTempDirectory(downloads, "mac-image-");
                 try {
-                    runInstaller("/usr/bin/ditto", mount.resolve("Radmin VPN.app").toString(), userApp.toString());
+                    runInstaller("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount.toString(), image.toString());
+                    try {
+                        runInstaller("/usr/bin/ditto", mount.resolve("Radmin VPN.app").toString(), userApp.toString());
+                    } finally {
+                        runInstaller("/usr/bin/hdiutil", "detach", mount.toString());
+                    }
                 } finally {
-                    runInstaller("/usr/bin/hdiutil", "detach", mount.toString());
+                    Files.deleteIfExists(mount);
                 }
-            } finally {
-                Files.deleteIfExists(mount);
+                new ProcessBuilder("/usr/bin/open", userApp.toString()).start();
             }
-            new ProcessBuilder("/usr/bin/open", userApp.toString()).start();
-        } else if (os.startsWith("Windows")) {
-            Path installer = downloads.resolve("Radmin_VPN_2.1.4951.1.exe");
-            download(WINDOWS_RADMIN, WINDOWS_RADMIN_SHA256, installer);
-            Desktop.getDesktop().open(installer.toFile());
         } else if (os.equals("Linux")) {
+            SwingUtilities.invokeLater(() -> progress.setText("Preparing Radmin VPN…"));
             if (!arch.equals("amd64") && !arch.equals("x86_64")) throw new IOException("The packaged Linux Radmin client requires x86-64.");
             String folder = "openrad-v2.4.5-linux-x86_64";
             Path desktop = downloads.resolve(folder).resolve("openrad-desktop");
@@ -803,6 +800,26 @@ public final class Setup {
         } else {
             throw new IOException("Radmin setup is available on Windows, macOS and Linux.");
         }
+        SwingUtilities.invokeLater(() -> progress.setText("Waiting for Radmin VPN network…"));
+        for (int i = 0; i < 240; i++) {
+            if (!radminAddress().isEmpty()) return;
+            Thread.sleep(1000);
+        }
+        throw new IOException("Radmin VPN is installed. Open Radmin VPN, join or create a network, then run setup again.");
+    }
+
+    private static boolean windowsRadminInstalled() {
+        return windowsRadminApp() != null;
+    }
+
+    private static Path windowsRadminApp() {
+        for (String variable : new String[]{"ProgramFiles", "ProgramFiles(x86)"}) {
+            String base = System.getenv(variable);
+            if (base == null) continue;
+            Path app = Path.of(base, "Radmin VPN", "Radmin VPN.exe");
+            if (Files.isRegularFile(app)) return app;
+        }
+        return null;
     }
 
     private static void runInstaller(String... command) throws IOException, InterruptedException {
@@ -1221,7 +1238,11 @@ public final class Setup {
                     Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new java.awt.datatransfer.StringSelection(text), null);
                 } catch (IOException | IllegalStateException error) { message("Could not copy the invite. Open dabois-invite.txt in the server folder."); }
             });
-            stop.addActionListener(e -> writer.println("stop"));
+            var closing = new java.util.concurrent.atomic.AtomicBoolean();
+            stop.addActionListener(e -> {
+                closing.set(true);
+                writer.println("stop");
+            });
             view.add(new JScrollPane(output));
             view.add(controls, BorderLayout.SOUTH);
             view.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -1229,7 +1250,10 @@ public final class Setup {
                 @Override public void windowClosing(java.awt.event.WindowEvent event) {
                     if (!child.isAlive()) view.dispose();
                     else if (JOptionPane.showConfirmDialog(view, "Save the world and stop this server?",
-                            "Stop server", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) writer.println("stop");
+                            "Stop server", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                        closing.set(true);
+                        writer.println("stop");
+                    }
                 }
             });
             view.pack();
@@ -1283,6 +1307,11 @@ public final class Setup {
                     SwingUtilities.invokeLater(() -> message("Server management stopped. " + error.getMessage()));
                 }
                 SwingUtilities.invokeLater(() -> {
+                    if (closing.get()) {
+                        start.setEnabled(true);
+                        view.dispose();
+                        return;
+                    }
                     output.append("\nServer stopped.\n");
                     start.setEnabled(true);
                 });

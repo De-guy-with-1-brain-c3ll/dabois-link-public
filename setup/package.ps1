@@ -182,7 +182,7 @@ foreach ($platform in 'Windows','Mac','Linux') {
             }
         } else {
             if ($PaperPlugin) {
-                "Connect this computer to your private Radmin network. Extract this ZIP, open Host DABOIS, and accept the Minecraft EULA. Setup detects the Radmin address. Start the server and share the generated friends JAR and player code. Keep the admin code private. Internet access is needed during setup."
+                "Extract this ZIP, open Host DABOIS, and accept the Minecraft EULA. Setup installs Radmin VPN automatically and detects your Radmin address once you join a private network. Start the server and share the generated friends JAR and player code. Keep the admin code private. Internet access is needed during setup."
             } else {
                 "Extract this ZIP. Open Host DABOIS, choose a new server folder, and accept the Minecraft EULA. Start the server from Setup and share the generated friends JAR with players. Remote players need a reachable host address or a relay. Internet access is needed during setup."
             }
