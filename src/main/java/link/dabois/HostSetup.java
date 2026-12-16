@@ -28,6 +28,7 @@ public final class HostSetup {
         Path serverFile = DIRECTORY.resolve("server.properties");
         Properties server = Files.exists(serverFile) ? Link.read(serverFile) : new Properties();
         String radminHost = radminAddress(server);
+        server.setProperty("name", name);
         String fingerprint = prepare(DIRECTORY, server, listenPort);
         Properties invite = new Properties();
         invite.setProperty("host", args[0]);

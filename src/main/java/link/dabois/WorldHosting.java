@@ -44,6 +44,7 @@ public final class WorldHosting {
         String key = Link.HEX.formatHex(Link.digest(identity.getBytes(StandardCharsets.UTF_8)));
         Path directory = game.resolve(HostSetup.DIRECTORY).resolve("hosted-worlds").resolve(key);
         var settings = new Properties();
+        settings.setProperty("name", name);
         try (var interfaces = NetworkInterface.networkInterfaces()) {
             if (interfaces.flatMap(NetworkInterface::inetAddresses).anyMatch(ip -> ip.getHostAddress().equals(address))) {
                 settings.setProperty("listenAddress", address);

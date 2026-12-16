@@ -63,7 +63,7 @@ public final class Setup {
         this.server = server;
         if (quick) return;
         Path home = Path.of(System.getProperty("user.home"));
-        location.setText((server ? newServerFolder(home) : defaultGame(home)).toString());
+        location.setText((server ? defaultServerFolder(home) : defaultGame(home)).toString());
         connection.setText(server ? (paperOnly() ? paperAddress() : includesPaper() ? radminAddress() : "localhost") : "");
         var form = new JPanel();
         form.setBorder(BorderFactory.createEmptyBorder(20, 22, 20, 22));
@@ -89,7 +89,7 @@ public final class Setup {
             clientMode.addActionListener(e -> location.setText((clientMode.getSelectedIndex() == 1
                     ? home.resolve("DABOIS Launcher") : existing).toString()));
         }
-        addField(form, server ? "New server folder" : "Launcher or game folder", location, () -> choose(location, true));
+        addField(form, server ? "Server folder (existing server is upgraded)" : "Launcher or game folder", location, () -> choose(location, true));
         addField(form, server ? (includesPaper() ? "Local or Radmin address" : "Address players can reach")
                         : "Dedicated server invite JAR (optional)",
                 connection, server ? (includesPaper() ? () -> connection.setText(paperOnly() ? paperAddress() : radminAddress()) : null)
@@ -223,13 +223,14 @@ public final class Setup {
         new SwingWorker<Path, Void>() {
             @Override protected Path doInBackground() throws Exception {
                 if (server) {
-                    if (Files.isRegularFile(host.resolve("paper.jar"))) return host;
+                    Path existing = existingServer(home);
                     String address = radminAddress();
                     if (address.isEmpty() && includesPaper()) {
                         ensureRadmin(ui.progress);
                         address = radminAddress();
                     }
                     if (address.isEmpty()) address = localAddress();
+                    if (existing != null) return upgradeServer(existing, address, 25576, true);
                     return installServer(host, address, 25576, true);
                 }
                 Set<Path> detected = discoverGames();
@@ -601,6 +602,10 @@ public final class Setup {
                         String detected = radminAddress();
                         if (!detected.isEmpty()) address = detected;
                     }
+                    if (includesPaper() && Files.isRegularFile(destination.resolve("paper.jar"))) {
+                        progress.setText("Upgrading existing DABOIS server…");
+                        return upgradeServer(destination, address, publicPort, false);
+                    }
                     return installServer(destination, address, publicPort);
                 }
                 if (!input.isEmpty()) return installPlayer(destination, Path.of(input), fresh);
@@ -869,6 +874,107 @@ public final class Setup {
         for (int number = 2; Files.exists(target, LinkOption.NOFOLLOW_LINKS); number++) {
             target = home.resolve("DABOIS Server " + number);
         }
+        return target;
+    }
+
+    private static Path existingServer(Path home) {
+        for (int number = 1; number <= 50; number++) {
+            Path candidate = home.resolve(number == 1 ? "DABOIS Server" : "DABOIS Server " + number);
+            if (Files.isRegularFile(candidate.resolve("paper.jar"))) return candidate;
+            if (!Files.exists(candidate) && number > 1) break;
+        }
+        return null;
+    }
+
+    private static Path defaultServerFolder(Path home) {
+        Path existing = includesPaper() ? existingServer(home) : null;
+        return existing != null ? existing : newServerFolder(home);
+    }
+
+    private static void updateServerProperties(Path file, String address) throws IOException {
+        var properties = new java.util.Properties();
+        if (Files.isRegularFile(file)) {
+            try (var in = Files.newInputStream(file)) { properties.load(in); }
+        }
+        properties.setProperty("listenAddress", address);
+        if (address.startsWith("26.")) properties.setProperty("radminHost", address);
+        else properties.remove("radminHost");
+        if (!paperOnly() && !properties.containsKey("voicePort")) properties.setProperty("voicePort", "24454");
+        Path parent = Files.createDirectories(file.getParent());
+        Path temp = Files.createTempFile(parent, ".server-", ".properties");
+        try {
+            try (var out = Files.newOutputStream(temp)) { properties.store(out, "DABOIS Link"); }
+            Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+    }
+
+    private static Path upgradeServer(Path target, String address, int publicPort, boolean quick) throws Exception {
+        if (!address.matches("[A-Za-z0-9.:-]{1,253}")) throw new IOException("Enter a hostname or IP address.");
+        if (includesPaper() && NetworkInterface.getByInetAddress(InetAddress.getByName(address)) == null) {
+            throw new IOException("Enter an address assigned to this computer. For Radmin, connect to its network first.");
+        }
+        if (!Files.isRegularFile(target.resolve("paper.jar")) || !includesPaper()) {
+            throw new IOException("Choose a DABOIS Paper server folder to upgrade.");
+        }
+        Path paper = target.resolve("paper.jar");
+        Path staging = Files.createTempFile(target, ".dabois-upgrade-", ".tmp");
+        try {
+            if (paperOnly() || quick) {
+                payload("paper-runtime.jar", staging);
+                if (!hash(staging, PAPER_SHA256).equalsIgnoreCase(PAPER_SHA256)) {
+                    throw new IOException("The bundled Paper server failed verification.");
+                }
+                Files.move(staging, paper, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } else {
+                download(PAPER_URL, PAPER_SHA256, paper);
+            }
+        } finally {
+            Files.deleteIfExists(staging);
+        }
+        Path plugins = Files.createDirectories(target.resolve("plugins"));
+        payload("paper-plugin.jar", plugins.resolve("dabois-link-paper.jar"));
+        if (!paperOnly()) {
+            if (quick) {
+                payload("paper-voice.jar", plugins.resolve("voicechat-bukkit.jar"));
+            } else {
+                download(PAPER_VOICE_URL, PAPER_VOICE_SHA512, plugins.resolve("voicechat-bukkit.jar"));
+            }
+            Path voice = Files.createDirectories(plugins.resolve("voicechat"));
+            Path voiceConfig = voice.resolve("voicechat-server.properties");
+            if (Files.notExists(voiceConfig)) {
+                Files.writeString(voiceConfig, "bind_address=127.0.0.1\nport=24454\n");
+            }
+        }
+        Path modConfig = Files.createDirectories(target.resolve(ADMIN_CONFIG));
+        if (Files.notExists(modConfig.resolve("restart.enabled"))) Files.createFile(modConfig.resolve("restart.enabled"));
+        updateServerProperties(modConfig.resolve("server.properties"), address);
+        Path source = target.resolve(".dabois-upgrade-mod.jar");
+        try {
+            payload("server-mod.jar", source);
+            run(target, "-cp", source.getFileName().toString(), "link.dabois.HostSetup",
+                    address, Integer.toString(publicPort), "DABOIS", Integer.toString(publicPort));
+        } finally {
+            Files.deleteIfExists(source);
+        }
+        try (var in = Setup.class.getProtectionDomain().getCodeSource().getLocation().openStream()) {
+            Path setupJar = target.resolve("DABOIS-Setup.jar");
+            Path pending = Files.createTempFile(target, ".dabois-setup-", ".tmp");
+            try {
+                Files.copy(in, pending, StandardCopyOption.REPLACE_EXISTING);
+                Files.move(pending, setupJar, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } finally {
+                Files.deleteIfExists(pending);
+            }
+        }
+        Files.writeString(target.resolve("Start DABOIS.cmd"), "@echo off\r\ncd /d \"%~dp0\"\r\n\""
+                + java().toString() + "\" -jar DABOIS-Setup.jar manage .\r\n");
+        Path shell = target.resolve(System.getProperty("os.name").startsWith("Mac")
+                ? "Start DABOIS.command" : "Start DABOIS.sh");
+        Files.writeString(shell, "#!/bin/sh\ncd -- \"$(dirname -- \"$0\")\" || exit 1\nexec '"
+                + java().toString().replace("'", "'\\''") + "' -jar DABOIS-Setup.jar manage .\n");
+        shell.toFile().setExecutable(true, true);
         return target;
     }
 

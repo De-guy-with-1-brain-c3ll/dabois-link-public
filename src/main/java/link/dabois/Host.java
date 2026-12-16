@@ -24,6 +24,7 @@ final class Host implements Closeable {
     private final int voicePort;
     private final Predicate<String> reserved;
     private final Closeable overlay;
+    private final Closeable discovery;
     private AdminGateway admin;
     private final Semaphore capacity = new Semaphore(32);
     private final ConcurrentHashMap<Socket, String> connections = new ConcurrentHashMap<>();
@@ -66,6 +67,10 @@ final class Host implements Closeable {
         this.reserved = reserved;
         overlay = EmbeddedZeroTier.startServer(directory, settings, listener.getLocalPort(),
                 listener.getInetAddress(), listener.getInetAddress().isAnyLocalAddress());
+        String fingerprint = Link.HEX.formatHex(Link.digest(HostSetup.keyStore(
+                directory.resolve("server.p12"), password).getCertificate("server").getEncoded()));
+        discovery = Discovery.announce(settings.getProperty("name", "DABOIS"), listener.getLocalPort(), voicePort,
+                fingerprint, listener.getInetAddress());
         Thread.startVirtualThread(this::accept);
     }
 
@@ -209,6 +214,7 @@ final class Host implements Closeable {
         if (overlay != null) {
             Link.close(overlay);
         }
+        Link.close(discovery);
         Link.close(listener);
         connections.keySet().forEach(Link::close);
         deadlines.shutdownNow();

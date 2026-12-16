@@ -176,13 +176,13 @@ foreach ($platform in 'Windows','Mac','Linux') {
         $readme = Join-Path $folder 'Read me.txt'
         $instructions = if ($role -eq 'client') {
             if ($PaperPlugin) {
-                "Extract this ZIP and open Play DABOIS. Choose an existing launcher or fresh HMCL. For a dedicated server, select your host's invite JAR if they supplied one. For a single-player hosted world, leave that field blank and paste the world invite in Multiplayer > Pair server. Join the host's private network first if they use Radmin."
+                "Extract this ZIP and open Play DABOIS. Choose an existing launcher or fresh HMCL. Join the host's LAN or private Radmin network, open Multiplayer > Pair server, enter the four-digit code, and select Pair; the server is found automatically. Pasting an invite or choosing the host's invite JAR still works as a fallback."
             } else {
                 "Extract this ZIP and open Play DABOIS. Choose fresh HMCL or your existing launcher. Use the included invite if available, or select the JAR your host sent. Launch DABOIS-26.3-Fabric from your launcher. Internet access is needed to prepare a fresh game."
             }
         } else {
             if ($PaperPlugin) {
-                "Extract this ZIP, open Host DABOIS, and accept the Minecraft EULA. Setup installs Radmin VPN automatically and detects your Radmin address once you join a private network. Start the server and share the generated friends JAR and player code. Keep the admin code private. Internet access is needed during setup."
+                "Extract this ZIP, open Host DABOIS, and accept the Minecraft EULA. Setup installs Radmin VPN automatically, detects your Radmin address once you join a private network, and upgrades an existing DABOIS Server folder in place. Start the server and share the four-digit player code; players on your LAN or Radmin network pair with just the code. Keep the admin code private. Internet access is needed during setup."
             } else {
                 "Extract this ZIP. Open Host DABOIS, choose a new server folder, and accept the Minecraft EULA. Start the server from Setup and share the generated friends JAR with players. Remote players need a reachable host address or a relay. Internet access is needed during setup."
             }

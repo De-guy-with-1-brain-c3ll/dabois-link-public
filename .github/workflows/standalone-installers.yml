@@ -55,16 +55,17 @@ jobs:
           if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+$') { throw 'Expected a semantic version tag' }
           $files = @(Get-ChildItem build/standalone -File | Where-Object Extension -in '.exe','.command','.run' | Sort-Object Name)
           if ($files.Count -ne 6) { throw 'Expected six installers' }
-          $checksums = foreach ($file in $files) {
+          $mod = Get-Item -LiteralPath build/dabois-link.jar
+          $checksums = foreach ($file in @($files) + $mod) {
             (Get-FileHash -LiteralPath $file.FullName).Hash.ToLowerInvariant() + '  ' + $file.Name
           }
           $checksums | Set-Content -Encoding ascii build/standalone/SHA256SUMS.txt
-          $files = @($files | Select-Object -ExpandProperty FullName) + @('build/standalone/SHA256SUMS.txt')
+          $files = @($files | Select-Object -ExpandProperty FullName) + $mod.FullName + @('build/standalone/SHA256SUMS.txt')
           $draft = gh release view $env:RELEASE_TAG --json isDraft --repo $env:GITHUB_REPOSITORY | ConvertFrom-Json
           if ($LASTEXITCODE -or !$draft.isDraft) { throw 'Expected an unpublished draft release' }
           gh release upload $env:RELEASE_TAG @files --clobber --repo $env:GITHUB_REPOSITORY
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $published = gh release view $env:RELEASE_TAG --json assets --repo $env:GITHUB_REPOSITORY | ConvertFrom-Json
-          if ($LASTEXITCODE -or $published.assets.Count -ne 7) { throw 'Unexpected release asset count' }
+          if ($LASTEXITCODE -or $published.assets.Count -ne 8) { throw 'Unexpected release asset count' }
           gh release edit $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --draft=false --prerelease
           exit $LASTEXITCODE

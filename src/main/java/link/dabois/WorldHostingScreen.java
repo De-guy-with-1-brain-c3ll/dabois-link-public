@@ -88,7 +88,7 @@ public final class WorldHostingScreen extends Screen {
         if (minecraft.getSingleplayerServer() != server || minecraft.gui.screen() != this) return;
         try {
             String pairing = WorldHosting.start(server, prepared).host().invitations.code();
-            status = "Hosting. Player code " + pairing + ". Share the world invite and code.";
+            status = "Hosting. Player code " + pairing + ". Players on your LAN or Radmin network pair with just this code.";
             rebuildWidgets();
         } catch (Exception e) {
             fail(e);

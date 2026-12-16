@@ -2,15 +2,15 @@
 
 [Download DABOIS Link](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/) or open the [step-by-step setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/instructions.html).
 
-DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A host-specific invite and a four-digit player code add a saved Multiplayer entry. A separate one-time admin code unlocks the in-game server dashboard.
+DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. On the same LAN or Radmin network, a four-digit player code alone adds a saved Multiplayer entry: hosts announce themselves over UDP 25577 and clients discover them automatically. Invite text and the host-generated friends JAR still work as fallbacks. A separate one-time admin code unlocks the in-game server dashboard.
 
 ## Get started
 
 For a dedicated Paper server, download [DABOIS Setup](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/#downloads) and choose **Host a server**. To play, install the mod JAR in your Fabric profile.
 
-1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar).
+1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.9/dabois-link.jar).
 2. Put the JAR in the `mods` folder of your Minecraft Java 26.3 profile with Fabric Loader 0.20.1 or later.
-3. Launch that profile and open **Multiplayer → Pair server**. Paste the host’s invite and enter their four-digit player code. If the invite uses Radmin, join that private network first.
+3. Launch that profile and open **Multiplayer → Pair server**. On the same LAN or the host’s Radmin network, enter the four-digit player code and select **Pair**. Pasting the host’s invite still works as a fallback.
 
 To host a single-player world or run a dedicated Paper server, follow the [setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/instructions.html).
 
@@ -24,7 +24,7 @@ The updater verifies the published GitHub asset digest and the Minecraft version
 
 ### Host a single-player world
 
-Install DABOIS Link in the host and players’ Fabric 26.3 profiles. In a single-player world, open the pause menu and select **Host World**. Choose an address friends can reach over LAN, Radmin, or a forwarded port. Share **Copy world invite** and the four-digit player code. Guests paste the invite under **Multiplayer → Pair server**, enter the code, and select **Pair**. The world appears in their saved Multiplayer list. Reuse the same address and port the next time you host. To close the connection, select **Stop hosting** or quit the world.
+Install DABOIS Link in the host and players’ Fabric 26.3 profiles. In a single-player world, open the pause menu and select **Host World**. Choose an address friends can reach over LAN, Radmin, or a forwarded port, then share the four-digit player code. Guests on the same LAN or Radmin network open **Multiplayer → Pair server**, enter the code, and select **Pair**; the world is discovered automatically and appears in their saved Multiplayer list. Pasting **Copy world invite** remains an optional fallback. Reuse the same address and port the next time you host. To close the connection, select **Stop hosting** or quit the world.
 
 DAB013 is the connection protocol used by current DABOIS Link clients. It negotiates a six-byte preamble over pinned TLS before sending pairing, gameplay, voice, or administrator messages. The same listener also accepts the original DAB2 preamble and requests. Existing invites and device pairings work with both. Current clients can use DAB2 on older servers.
 

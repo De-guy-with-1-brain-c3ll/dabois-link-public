@@ -24,9 +24,9 @@
       <h2>Download the dedicated server setup</h2>
       <p>Choose your operating system. Each file includes Java 25 and installs Radmin VPN automatically. Open <b>Host DABOIS</b>.</p>
       <div class="links">
-        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.8/DABOIS-Host-Windows.exe">Windows · x64 EXE</a>
-        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.8/DABOIS-Host-Mac.command">macOS · Apple Silicon or Intel</a>
-        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.8/DABOIS-Host-Linux.run">Linux · x64 or ARM64</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.9/DABOIS-Host-Windows.exe">Windows · x64 EXE</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.9/DABOIS-Host-Mac.command">macOS · Apple Silicon or Intel</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.9/DABOIS-Host-Linux.run">Linux · x64 or ARM64</a>
       </div>
       <ol>
         <li><strong>Windows x64.</strong> Double-click <code>DABOIS-Host-Windows.exe</code> in Downloads.</li>
@@ -39,9 +39,9 @@
       <span id="manual"></span>
       <ol>
         <li><strong>Use Minecraft Java 26.3 with Fabric Loader 0.20.1 or later.</strong> If you only have regular Minecraft, <a href="#fabric">install Fabric first</a>.</li>
-        <li><strong>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.1/dabois-link.jar">dabois-link.jar</a>.</strong> Keep it as a JAR.</li>
+        <li><strong>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.9/dabois-link.jar">dabois-link.jar</a>.</strong> Keep it as a JAR.</li>
         <li><strong>Drag the JAR into <code>mods</code>.</strong> Open the <a href="#mods-folder">game folder for your Fabric profile</a>. If there is no <code>mods</code> folder, create it there. Replace any older DABOIS Link JAR in that folder.</li>
-        <li><strong>Launch the Fabric profile and pair.</strong> Open <b>Multiplayer → Pair server</b>, paste your friend’s invite, enter their four-digit code, and click <b>Pair</b>. The server is saved in Multiplayer. For a Radmin invite, join the host’s private Radmin network first.</li>
+        <li><strong>Launch the Fabric profile and pair.</strong> Join the same LAN or the host’s private Radmin network. Open <b>Multiplayer → Pair server</b>, enter the four-digit code, and click <b>Pair</b>. The server is found automatically and saved in Multiplayer. Pasting an invite still works as a fallback.</li>
       </ol>
     </section>
     <section id="mods-folder">
@@ -80,7 +80,7 @@
       <ol>
         <li><strong>Add the mod and open your world.</strong> Start the chosen Fabric 26.3 profile and load your single-player save.</li>
         <li><strong>Open Esc → Host World.</strong> Choose an address your friends can reach. Use the local address on the same network or a Radmin address for friends on your private Radmin network. Direct public access requires a reachable public address and any necessary port forwarding.</li>
-        <li><strong>Start hosting and share the invite.</strong> Send the text from <b>Copy world invite</b> and the four-digit code from <b>Copy pairing code</b>. Keep the world open while friends play.</li>
+        <li><strong>Start hosting and share the code.</strong> Send the four-digit code from <b>Copy pairing code</b>. Friends on your LAN or Radmin network pair with just that code. Keep the world open while friends play.</li>
         <li><strong>Stop when you’re done.</strong> Click <b>Stop hosting</b> or leave the world. Reuse the same address and port for their saved entry on the next session.</li>
       </ol>
     </section>
@@ -89,8 +89,8 @@
       <ol>
         <li><strong><a href="#open-setup">Open Host DABOIS</a>.</strong> Setup creates a new Paper server and adds the DABOIS Link plugin.</li>
         <li><strong>Choose how friends will connect.</strong> Setup installs Radmin VPN automatically if it is missing. Keep the detected local address for LAN play, or join your private Radmin network so setup can use your Radmin address.</li>
-        <li><strong>Accept the <a href="https://www.minecraft.net/eula">Minecraft EULA</a> and select Install.</strong> Setup verifies and unpacks Paper for Minecraft 26.3, then places the DABOIS plugin in the server’s <code>plugins</code> folder. By default it creates <code>DABOIS Server</code> in your home folder or the next numbered folder if that name is already in use.</li>
-        <li><strong>Start the server and invite your friends.</strong> Select <b>Start server</b> and wait for Paper to finish loading. Paper may download original Minecraft files on first start. Use <b>Copy invite</b> and <b>Player code</b> to share both with your players. Keep the separate <b>Admin code</b> private and use it to pair your own client.</li>
+        <li><strong>Accept the <a href="https://www.minecraft.net/eula">Minecraft EULA</a> and select Install.</strong> Setup verifies and unpacks Paper for Minecraft 26.3, then places the DABOIS plugin in the server’s <code>plugins</code> folder. If a <code>DABOIS Server</code> folder from an earlier version already exists, setup upgrades it in place and keeps worlds and settings.</li>
+        <li><strong>Start the server and invite your friends.</strong> Select <b>Start server</b> and wait for Paper to finish loading. Paper may download original Minecraft files on first start. Share the four-digit <b>Player code</b>; players on the same LAN or Radmin network pair with only that code. Keep the separate <b>Admin code</b> private and use it to pair your own client.</li>
         <li><strong>Return to the same server later.</strong> Use the Start DABOIS script inside that server’s folder. On macOS or Linux, run <code>sh "./Start DABOIS.command"</code> or <code>sh "./Start DABOIS.sh"</code> from that folder.</li>
       </ol>
     </section>

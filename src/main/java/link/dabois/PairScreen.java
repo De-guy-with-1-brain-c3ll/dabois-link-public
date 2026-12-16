@@ -19,8 +19,13 @@ public final class PairScreen extends Screen {
     private EditBox code;
     private EditBox worldInvite;
     private Button submit;
-    private Component status = Component.literal("Enter the player or admin code from your host.");
+    private Button nextServer;
+    private Component status;
     private boolean busy;
+    private volatile boolean listening;
+    private volatile Discovery.Listener discoveryListener;
+    private volatile java.util.List<Discovery.Server> servers = java.util.List.of();
+    private int serverIndex;
     private final String deviceToken = Link.secret();
 
     public PairScreen(Screen previous, Screen multiplayerParent) {
@@ -47,8 +52,68 @@ public final class PairScreen extends Screen {
                 .bounds(width / 2 - 105, height / 2 + 30, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Back"), button -> onClose())
                 .bounds(width / 2 + 5, height / 2 + 30, 100, 20).build());
+        nextServer = addRenderableWidget(Button.builder(Component.literal("Next server"), button -> {
+            var list = servers;
+            if (list.size() > 1) {
+                serverIndex = (Math.min(serverIndex, list.size() - 1) + 1) % list.size();
+                status = null;
+            }
+        }).bounds(width / 2 - 105, height / 2 + 55, 210, 20).build());
         submit.active = !busy;
+        startDiscovery();
         setInitialFocus(code);
+    }
+
+    private void startDiscovery() {
+        if (listening) return;
+        listening = true;
+        Thread.startVirtualThread(() -> {
+            var found = new java.util.LinkedHashMap<String, Entry>();
+            while (listening) {
+                try (Discovery.Listener listener = new Discovery.Listener()) {
+                    discoveryListener = listener;
+                    while (listening) {
+                        Discovery.Server server = listener.next();
+                        long now = System.currentTimeMillis();
+                        found.values().removeIf(entry -> now - entry.seen > 6000);
+                        if (server != null) found.put(server.fingerprint(), new Entry(server, now));
+                        servers = found.values().stream().map(Entry::server).toList();
+                    }
+                } catch (IOException error) {
+                    if (listening) {
+                        try {
+                            Thread.sleep(1000);
+                        } catch (InterruptedException interrupted) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+                    }
+                } finally {
+                    discoveryListener = null;
+                }
+            }
+        });
+    }
+
+    private void stopDiscovery() {
+        listening = false;
+        Discovery.Listener listener = discoveryListener;
+        if (listener != null) listener.close();
+    }
+
+    private record Entry(Discovery.Server server, long seen) {}
+
+    @Override
+    public void tick() {
+        var list = servers;
+        if (serverIndex >= list.size()) serverIndex = 0;
+        if (nextServer != null) nextServer.active = list.size() > 1 && !busy;
+    }
+
+    @Override
+    public void removed() {
+        stopDiscovery();
+        super.removed();
     }
 
     private void pair() {
@@ -59,13 +124,18 @@ public final class PairScreen extends Screen {
         }
         String name = minecraft.getUser().getName();
         String worldLink = worldInvite.getValue();
+        var list = servers;
+        Discovery.Server chosen = worldLink.isBlank() && !list.isEmpty() ? list.get(Math.min(serverIndex, list.size() - 1)) : null;
         Path game = minecraft.gameDirectory.toPath();
         busy = true;
         submit.active = false;
-        status = Component.literal("Connecting…");
+        status = Component.literal(chosen == null ? "Connecting…" : "Pairing with " + chosen.name() + "…");
         Thread.startVirtualThread(() -> {
             try {
                 WorldInvite hosted = worldLink.isBlank() ? null : WorldInvite.decode(worldLink);
+                if (hosted == null && chosen != null) {
+                    hosted = new WorldInvite(chosen.host(), chosen.port(), chosen.name(), chosen.fingerprint(), chosen.voicePort());
+                }
                 Guest.Invite invite = hosted == null ? Guest.Invite.packaged() : hosted.connection();
                 configureOverlay(invite);
                 Path saved = storage(invite);
@@ -152,13 +222,23 @@ public final class PairScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
         graphics.centeredText(font, title, width / 2, height / 2 - 69, 0xffffffff);
-        graphics.centeredText(font, status.getString().length() > 85
-                ? status.getString().substring(0, 82) + "…" : status.getString(),
+        Component shown = status;
+        if (shown == null) {
+            var list = servers;
+            if (list.isEmpty()) {
+                shown = Component.literal("Searching for a server on your LAN or Radmin network…");
+            } else {
+                var server = list.get(Math.min(serverIndex, list.size() - 1));
+                shown = Component.literal("Found " + server.name() + " · " + server.host() + " · enter code");
+            }
+        }
+        graphics.centeredText(font, shown.getString().length() > 85
+                ? shown.getString().substring(0, 82) + "…" : shown.getString(),
                 width / 2, height / 2 - 47, 0xffffffff);
         String network = EmbeddedZeroTier.status();
         if (!network.isEmpty()) {
             graphics.centeredText(font, font.plainSubstrByWidth(network, width - 16),
-                    width / 2, height / 2 + 61, 0xffaaaaaa);
+                    width / 2, height / 2 + 82, 0xffaaaaaa);
         }
     }
 
