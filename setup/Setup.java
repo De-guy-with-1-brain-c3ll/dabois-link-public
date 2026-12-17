@@ -774,7 +774,7 @@ public final class Setup {
         Files.writeString(directory.resolve("config.yml"), """
                 bridge:
                   enabled: true
-                  backend-host: "%s"
+                  backend-host: "127.0.0.1"
                   backend-port: %d
                   listen-virtual-port: 25565
                 vpn:
@@ -784,7 +784,7 @@ public final class Setup {
                       secret: "dabois-network"
                       allow-rids: []
                       deny-rids: []
-                """.formatted(address, listenPort));
+                """.formatted(listenPort));
         Files.writeString(directory.resolve("secrets.properties"),
                 "dabois-network=1c3673e5e502c4f2ec61fd2cf519da4d881d99ff\n");
     }
@@ -794,7 +794,7 @@ public final class Setup {
         if (Files.isRegularFile(file)) {
             try (var in = Files.newInputStream(file)) { properties.load(in); }
         }
-        properties.setProperty("listenAddress", address);
+        properties.setProperty("listenAddress", "0.0.0.0");
         if (!paperOnly() && !properties.containsKey("voicePort")) properties.setProperty("voicePort", "24454");
         Path parent = Files.createDirectories(file.getParent());
         Path temp = Files.createTempFile(parent, ".server-", ".properties");
@@ -940,7 +940,7 @@ public final class Setup {
             Path modConfig = Files.createDirectories(work.resolve(ADMIN_CONFIG));
             if (paper) Files.createFile(modConfig.resolve("restart.enabled"));
             Files.writeString(modConfig.resolve("server.properties"), paper
-                    ? "listenAddress=" + address + "\n" + (paperOnly() ? "" : "voicePort=24454\n") : "voicePort=24454\n");
+                    ? "listenAddress=0.0.0.0\n" + (paperOnly() ? "" : "voicePort=24454\n") : "voicePort=24454\n");
             Path source = work.resolve("client-mod.jar");
             if (paper) payload("server-mod.jar", source);
             run(work, "-cp", paper ? source.getFileName().toString() : "mods/dabois-link.jar", "link.dabois.HostSetup",
