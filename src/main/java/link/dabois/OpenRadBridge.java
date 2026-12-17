@@ -160,6 +160,28 @@ final class OpenRadBridge {
         }
     }
 
+    static WorldInvite directInvite(Path game, DirectCode code) throws IOException {
+        ensureConnected(game, NETWORK, PASSWORD);
+        // A VIP can appear before OpenRad has joined the network and established a peer route.
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+        for (;;) {
+            try {
+                String pin = fingerprint(code.ip(), 25565);
+                return new WorldInvite(code.ip(), 25565, "DABOIS", pin, 24454, MARKER);
+            } catch (IOException e) {
+                if (System.nanoTime() >= deadline) {
+                    throw new IOException("OpenRad could not reach the host. Check the code and try again.", e);
+                }
+                try {
+                    Thread.sleep(1500);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Pairing interrupted.", interrupted);
+                }
+            }
+        }
+    }
+
     static String fingerprint(String vip, int port) throws IOException {
         try (Socket raw = connect(vip, port)) {
             var context = javax.net.ssl.SSLContext.getInstance("TLS");

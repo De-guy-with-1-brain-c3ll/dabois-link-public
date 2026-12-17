@@ -2,7 +2,7 @@
 
 [Download DABOIS Link](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/) or open the [step-by-step setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/instructions.html).
 
-DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A four-digit player code alone adds a saved Multiplayer entry: hosts announce themselves over UDP 25577 for LAN discovery, and online gameplay runs through OpenRad private networking. The mod downloads the patched OpenRad client mod and Fabric API into `mods/` on first game launch; the server installer bundles the OpenRad Paper plugin. The DABOIS relay only answers code→virtual-IP lookups; gameplay bytes do not pass through it. Invite text and the host-generated friends JAR still work as fallbacks. A separate one-time admin code unlocks the in-game server dashboard.
+DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. Paper hosts can share a seven-character direct code. Four-digit pairing also remains available. For local play, hosts announce themselves over UDP 25577 for LAN discovery, and online gameplay runs through OpenRad private networking. The mod downloads the patched OpenRad client mod and Fabric API into `mods/` on first game launch; the server installer bundles the OpenRad Paper plugin. The DABOIS relay only answers code→virtual-IP lookups; gameplay bytes do not pass through it. Invite text and the host-generated friends JAR still work as fallbacks. A separate one-time admin code unlocks the in-game server dashboard.
 
 ## Get started
 
@@ -10,9 +10,15 @@ For a dedicated Paper server, download [DABOIS Setup](https://de-guy-with-1-brai
 
 1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.13/dabois-link.jar).
 2. Put the JAR in the `mods` folder of your Minecraft Java 26.3 profile with Fabric Loader 0.20.1 or later.
-3. Launch that profile and open **Multiplayer → Pair server**. Enter the four-digit player code and select **Pair**. LAN discovery runs first; online play uses OpenRad automatically. If the lookup service is unreachable, enter the server’s `26.x.x.x` OpenRad IP and network password in the manual backup fields. Pasting the host’s invite still works as a fallback.
+3. Launch that profile and open **Multiplayer → Pair server**. Enter the case-sensitive seven-character Paper code and select **Pair**. This decodes the address and PIN locally and bypasses LAN selection and relay lookup. Four-digit codes still use LAN discovery first. If the lookup service is unreachable, enter the server’s `26.x.x.x` OpenRad IP and network password in the manual backup fields. Pasting the host’s invite still works as a fallback.
 
 To host a single-player world or run a dedicated Paper server, follow the [setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/instructions.html).
+
+## Direct Paper pairing
+
+Once OpenRad connects, run **dablink code** in the Paper console or select **Show current codes** in the admin dashboard. If only four digits appear, retry once OpenRad has assigned a 26.x.x.x address. Share the seven characters privately. They reversibly encode the address and current four-digit PIN. The client uses the default OpenRad network and virtual port 25565 and trusts the certificate on first contact. Request a fresh code after the address changes or the PIN expires.
+
+New installs disable the vanilla whitelist. DABOIS still checks new player PINs, reserves operator profiles for approval and remembers paired devices. Existing server settings are preserved.
 
 ## Updates from GitHub
 

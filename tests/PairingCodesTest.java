@@ -14,7 +14,10 @@ public final class PairingCodesTest {
         String adminCode = invitations.administratorCode();
         String player = Link.secret();
         String impersonator = Link.secret();
-        invitations.pair("TestPlayer", playerCode, player, false);
+        String direct = DirectCode.encode("26.134.82.17", playerCode);
+        String wrong = playerCode.equals("0000") ? "0001" : "0000";
+        rejects(() -> invitations.pair("TestPlayer", wrong, player, false));
+        invitations.pair("TestPlayer", DirectCode.decode(direct).pin(), player, false);
         rejects(() -> invitations.claimAdministrator("TestPlayer", playerCode, player));
         rejects(() -> invitations.claimAdministrator("TestPlayer", adminCode, impersonator));
         if (Files.exists(administrators)) throw new AssertionError("A denied claim granted administrator access.");

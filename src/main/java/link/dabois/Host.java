@@ -56,7 +56,7 @@ final class Host implements Closeable {
         String password = settings.getProperty("password");
         invitations = new Invitations(directory.resolve("players.properties"));
         if (server != null) {
-            admin = new AdminGateway(server, directory, invitations, setDifficulty);
+            admin = new AdminGateway(server, directory, invitations, setDifficulty, vipSupply);
         }
         KeyManagerFactory keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
         keys.init(HostSetup.keyStore(directory.resolve("server.p12"), password), password.toCharArray());
@@ -95,6 +95,10 @@ final class Host implements Closeable {
             relay.start();
         }
         Thread.startVirtualThread(this::accept);
+    }
+
+    String playerCode(String pin) {
+        return DirectCode.display(vipSupply, pin);
     }
 
     int port() {

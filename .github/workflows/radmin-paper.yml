@@ -32,9 +32,11 @@ jobs:
           $jar = (Resolve-Path build/dabois-link.jar).Path
           $gson = Get-ChildItem build/deps -Filter '*gson-*.jar' | Select-Object -First 1 -ExpandProperty FullName
           if (!$gson) { throw 'Gson was not found.' }
-          javac -cp "$jar;$gson" -d build/test-classes tests/PairingCodesTest.java tests/GitHubUpdatesTest.java
+          javac -cp "$jar;$gson" -d build/test-classes tests/PairingCodesTest.java tests/DirectCodeTest.java tests/GitHubUpdatesTest.java
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Set-Location build
+          java -cp "test-classes;$jar;$gson" link.dabois.DirectCodeTest
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           java -cp "test-classes;$jar;$gson" link.dabois.PairingCodesTest
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           java -cp "test-classes;$jar;$gson" link.dabois.GitHubUpdatesTest

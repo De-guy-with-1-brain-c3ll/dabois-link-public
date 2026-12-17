@@ -29,10 +29,13 @@ final class AdminGateway {
     private final Path stagedFile;
     private final Path applyFile;
     private final Invitations invitations;
+    private final java.util.function.Supplier<String> vipSupply;
     private final Consumer<Difficulty> setDifficulty;
     private final GitHubUpdates updates;
 
-    AdminGateway(DedicatedServer server, Path config, Invitations invitations, Consumer<Difficulty> setDifficulty) {
+    AdminGateway(DedicatedServer server, Path config, Invitations invitations, Consumer<Difficulty> setDifficulty,
+                 java.util.function.Supplier<String> vipSupply) {
+        this.vipSupply = vipSupply;
         this.server = server;
         this.config = config;
         this.invitations = invitations;
@@ -99,7 +102,9 @@ final class AdminGateway {
         switch (action) {
             case "snapshot" -> { return snapshot(admin); }
             case "pairing-codes" -> {
-                return Map.of("playerCode", invitations.code(), "adminCode", invitations.administratorCode());
+                String pin = invitations.code();
+                return Map.of("playerCode", DirectCode.display(vipSupply, pin), "playerPin", pin,
+                        "adminCode", invitations.administratorCode());
             }
             case "update-status" -> { return updates.state(); }
             case "update-check" -> { return updates.check(true); }

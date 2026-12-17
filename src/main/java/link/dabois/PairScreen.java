@@ -51,7 +51,7 @@ public final class PairScreen extends Screen {
                 210, 20, Component.literal("Pairing code")));
         code.setMaxLength(24);
         code.setValue(value);
-        code.setHint(Component.literal("Pairing code"));
+        code.setHint(Component.literal("Pairing code (case-sensitive)"));
         manualIp = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 - 8,
                 210, 20, Component.literal("Manual server IP")));
         manualIp.setMaxLength(64);
@@ -131,9 +131,17 @@ public final class PairScreen extends Screen {
     }
 
     private void pair() {
-        String entered = code.getValue().strip().toLowerCase(java.util.Locale.ROOT);
+        String raw = code.getValue().strip();
+        DirectCode direct;
+        try {
+            direct = raw.length() == 7 ? DirectCode.decode(raw) : null;
+        } catch (IllegalArgumentException error) {
+            status = Component.literal(error.getMessage());
+            return;
+        }
+        String entered = direct == null ? raw.toLowerCase(java.util.Locale.ROOT) : direct.pin();
         if (!entered.matches("[0-9]{4}|[a-f0-9]{24}")) {
-            status = Component.literal("Use all four player-code digits or the full admin code.");
+            status = Component.literal("Enter a 7-character direct code, 4-digit PIN or admin code.");
             return;
         }
         String name = minecraft.getUser().getName();
@@ -141,14 +149,19 @@ public final class PairScreen extends Screen {
         String manualIpValue = manualIp == null ? "" : manualIp.getValue().strip();
         String manualPasswordValue = manualPassword == null ? "" : manualPassword.getValue().strip();
         var list = servers;
-        Discovery.Server chosen = worldLink.isBlank() && !list.isEmpty() ? list.get(Math.min(serverIndex, list.size() - 1)) : null;
+        Discovery.Server chosen = direct == null && worldLink.isBlank() && !list.isEmpty() ? list.get(Math.min(serverIndex, list.size() - 1)) : null;
         Path game = minecraft.gameDirectory.toPath();
         busy = true;
         submit.active = false;
         status = Component.literal(chosen == null ? "Connecting…" : "Pairing with " + chosen.name() + "…");
         Thread.startVirtualThread(() -> {
             try {
-                WorldInvite hosted = worldLink.isBlank() ? null : WorldInvite.decode(worldLink);
+                WorldInvite hosted;
+                if (direct != null) {
+                    hosted = OpenRadBridge.directInvite(game, direct);
+                } else {
+                    hosted = worldLink.isBlank() ? null : WorldInvite.decode(worldLink);
+                }
                 if (hosted == null && chosen != null) {
                     hosted = new WorldInvite(chosen.host(), chosen.port(), chosen.name(), chosen.fingerprint(), chosen.voicePort());
                 }

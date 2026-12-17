@@ -936,7 +936,7 @@ public final class Setup {
             }
             Files.writeString(work.resolve("eula.txt"), "eula=true\n");
             Files.writeString(work.resolve("server.properties"),
-                    "server-ip=127.0.0.1\nserver-port=25565\nonline-mode=" + !paper + "\nmax-players=4\n");
+                    "server-ip=127.0.0.1\nserver-port=25565\nonline-mode=" + !paper + "\nwhite-list=false\nenforce-whitelist=false\nmax-players=4\n");
             Path modConfig = Files.createDirectories(work.resolve(ADMIN_CONFIG));
             if (paper) Files.createFile(modConfig.resolve("restart.enabled"));
             Files.writeString(modConfig.resolve("server.properties"), paper

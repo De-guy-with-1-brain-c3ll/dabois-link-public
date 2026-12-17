@@ -45,7 +45,28 @@ public final class ServerCommands {
             System.out.println("DABOIS Link listening on TCP " + host.port());
             System.out.println("DABOIS Link protocols: DAB013 and DAB2 (legacy)");
             System.out.println("DABOIS admin pairing code (one use, 15 minutes): " + host.invitations.administratorCode());
-            System.out.println("DABOIS player pairing code: " + host.invitations.code());
+            Host started = host;
+            String initial = started.playerCode(started.invitations.code());
+            System.out.println("DABOIS player pairing code: " + initial);
+            if (vipSupply != null && initial.length() == 4) {
+                Thread.startVirtualThread(() -> {
+                    try {
+                        for (int i = 0; i < 90; i++) {
+                            Thread.sleep(1000);
+                            if (host != started) return;
+                            String direct = started.playerCode(started.invitations.code());
+                            if (direct.length() == 7) {
+                                System.out.println("DABOIS direct player code (case-sensitive): " + direct);
+                                return;
+                            }
+                        }
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    } catch (IOException e) {
+                        System.err.println("Request the current player code with dablink code.");
+                    }
+                });
+            }
         } catch (Exception e) {
             System.err.println("DABOIS Link could not start: " + e.getMessage());
         }
@@ -95,9 +116,9 @@ public final class ServerCommands {
         }
         try {
             return switch (args[0]) {
-                case "code" -> "Player pairing code: " + current.invitations.code();
+                case "code" -> "Player pairing code: " + current.playerCode(current.invitations.code());
                 case "admin-code" -> "One-time admin pairing code: " + current.invitations.administratorCode();
-                case "rotate" -> "New player pairing code: " + current.invitations.rotate();
+                case "rotate" -> "New player pairing code: " + current.playerCode(current.invitations.rotate());
                 case "approve" -> {
                     if (args.length != 3) yield "Use dablink approve <player> <device>.";
                     current.invitations.approve(args[1], args[2]);
