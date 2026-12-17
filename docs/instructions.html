@@ -18,20 +18,20 @@
   <main class="shell guide">
     <section aria-labelledby="guide-title">
       <h1 id="guide-title">Setup guide</h1>
-      <p class="intro">Install the DABOIS Link mod to play in Minecraft or use the server setup app to host a dedicated Paper server.</p>
+      <p class="intro">Install the Fabric mod to join a friend, or use DABOIS Setup to host a Paper server.</p>
     </section>
     <section id="open-setup">
       <h2>Download the dedicated server setup</h2>
-      <p>Choose your operating system. Each file includes Java 25. Open <b>Host DABOIS</b>.</p>
+      <p>Choose your operating system. Each file includes Java 25. Select <b>Host a server</b>.</p>
       <div class="links">
-        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.13/DABOIS-Host-Windows.exe">Windows · x64 EXE</a>
-        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.13/DABOIS-Host-Mac.command">macOS · Apple Silicon or Intel</a>
-        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.13/DABOIS-Host-Linux.run">Linux · x64 or ARM64</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.14/DABOIS-Setup-Windows.exe">Windows · x64 EXE</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.14/DABOIS-Setup-Mac.command">macOS · Apple Silicon or Intel</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.14/DABOIS-Setup-Linux.run">Linux · x64 or ARM64</a>
       </div>
       <ol>
-        <li><strong>Windows x64.</strong> Double-click <code>DABOIS-Host-Windows.exe</code> in Downloads.</li>
-        <li><strong>macOS on Apple Silicon or Intel.</strong> Open <code>DABOIS-Host-Mac.command</code>. If Finder cannot open it, use Terminal with <code>sh ~/Downloads/DABOIS-Host-Mac.command</code>.</li>
-        <li><strong>Linux x64 or ARM64.</strong> In your desktop session, open Terminal and run <code>sh ~/Downloads/DABOIS-Host-Linux.run</code>. To run it directly, mark the file executable in your file manager first.</li>
+        <li><strong>Windows x64.</strong> Double-click <code>DABOIS-Setup-Windows.exe</code> in Downloads.</li>
+        <li><strong>macOS on Apple Silicon or Intel.</strong> Open <code>DABOIS-Setup-Mac.command</code>. If Finder cannot open it, use Terminal with <code>sh ~/Downloads/DABOIS-Setup-Mac.command</code>.</li>
+        <li><strong>Linux x64 or ARM64.</strong> In your desktop session, open Terminal and run <code>sh ~/Downloads/DABOIS-Setup-Linux.run</code>. To run it directly, mark the file executable in your file manager first.</li>
       </ol>
     </section>
     <section id="player">
@@ -39,9 +39,9 @@
       <span id="manual"></span>
       <ol>
         <li><strong>Use Minecraft Java 26.3 with Fabric Loader 0.20.1 or later.</strong> If you only have regular Minecraft, <a href="#fabric">install Fabric first</a>.</li>
-        <li><strong>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.13/dabois-link.jar">dabois-link.jar</a>.</strong> Keep it as a JAR.</li>
+        <li><strong>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.14/dabois-link.jar">dabois-link.jar</a>.</strong> Keep it as a JAR.</li>
         <li><strong>Drag the JAR into <code>mods</code>.</strong> Open the <a href="#mods-folder">game folder for your Fabric profile</a>. If there is no <code>mods</code> folder, create it there. Replace any older DABOIS Link JAR in that folder.</li>
-        <li><strong>Launch the Fabric profile and pair.</strong> On first game launch the mod downloads OpenRad networking and Fabric API into <code>mods</code>; restart Minecraft once if prompted. Open <b>Multiplayer → Pair server</b>, enter the four-digit code, and click <b>Pair</b>. On the same LAN the server is found automatically; over the internet gameplay connects through OpenRad. If the lookup service is unreachable, enter the server’s <code>26.x.x.x</code> OpenRad IP and network password in the manual backup fields. The server is saved in Multiplayer.</li>
+        <li><strong>Launch the Fabric profile and pair.</strong> On first game launch the mod downloads OpenRad networking and Fabric API into <code>mods</code>; restart Minecraft once if prompted. Open <b>Multiplayer → Pair server</b>, paste the seven-character Paper code with the same uppercase and lowercase letters, and click <b>Pair</b>. Leave the invite and manual fields blank. The code carries the address and PIN, so pairing works without the DABOIS relay. Both computers still need OpenRad connectivity. Four-digit LAN codes also work. The server is saved in Multiplayer.</li>
       </ol>
     </section>
     <section id="mods-folder">
@@ -87,10 +87,10 @@
     <section id="server">
       <h2>Start a new Paper server</h2>
       <ol>
-        <li><strong><a href="#open-setup">Open Host DABOIS</a>.</strong> Setup creates a new Paper server and adds the DABOIS Link plugin.</li>
+        <li><strong><a href="#open-setup">Open DABOIS Setup and select Host a server</a>.</strong> Setup creates a new Paper server and adds the DABOIS Link plugin.</li>
         <li><strong>Choose how friends will connect.</strong> Setup detects your local address for LAN play. No VPN client or port forwarding is needed; the bundled OpenRad server plugin handles remote players automatically.</li>
         <li><strong>Accept the <a href="https://www.minecraft.net/eula">Minecraft EULA</a> and select Install.</strong> Setup verifies and unpacks Paper for Minecraft 26.3, then places the DABOIS plugin in the server’s <code>plugins</code> folder. If a <code>DABOIS Server</code> folder from an earlier version already exists, setup upgrades it in place and keeps worlds and settings.</li>
-        <li><strong>Start the server and invite your friends.</strong> Select <b>Start server</b> and wait for Paper to finish loading. Paper may download original Minecraft files on first start. Share the four-digit <b>Player code</b>; players on your LAN or with OpenRad networking pair with only that code. Keep the separate <b>Admin code</b> private and use it to pair your own client.</li>
+        <li><strong>Start the server and invite your friends.</strong> Select <b>Start server</b> and wait for Paper to finish loading. Paper may download original Minecraft files on first start. Wait for <b>DABOIS direct player code</b> or run <code>dablink code</code> in the console. If only four digits appear, wait for OpenRad and try again. Send the seven characters privately. The PIN expires after 15 minutes. New servers have the Minecraft whitelist off by default. Keep the separate <b>Admin code</b> private and use it to pair your own client.</li>
         <li><strong>Return to the same server later.</strong> Use the Start DABOIS script inside that server’s folder. On macOS or Linux, run <code>sh "./Start DABOIS.command"</code> or <code>sh "./Start DABOIS.sh"</code> from that folder.</li>
       </ol>
     </section>
