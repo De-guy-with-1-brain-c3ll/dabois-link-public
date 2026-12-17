@@ -8,9 +8,9 @@ DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A four-digit 
 
 For a dedicated Paper server, download [DABOIS Setup](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/#downloads) and choose **Host a server**. To play, install the mod JAR in your Fabric profile.
 
-1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.11/dabois-link.jar).
+1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.12/dabois-link.jar).
 2. Put the JAR in the `mods` folder of your Minecraft Java 26.3 profile with Fabric Loader 0.20.1 or later.
-3. Launch that profile and open **Multiplayer → Pair server**. Enter the four-digit player code and select **Pair**. LAN discovery runs first; online play uses OpenRad automatically. Pasting the host’s invite still works as a fallback.
+3. Launch that profile and open **Multiplayer → Pair server**. Enter the four-digit player code and select **Pair**. LAN discovery runs first; online play uses OpenRad automatically. If the lookup service is unreachable, enter the server’s `26.x.x.x` OpenRad IP and network password in the manual backup fields. Pasting the host’s invite still works as a fallback.
 
 To host a single-player world or run a dedicated Paper server, follow the [setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/instructions.html).
 

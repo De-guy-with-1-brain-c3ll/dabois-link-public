@@ -18,6 +18,8 @@ public final class PairScreen extends Screen {
     private final Screen multiplayerParent;
     private EditBox code;
     private EditBox worldInvite;
+    private EditBox manualIp;
+    private EditBox manualPassword;
     private Button submit;
     private Button nextServer;
     private Component status;
@@ -38,27 +40,39 @@ public final class PairScreen extends Screen {
     protected void init() {
         String value = code == null ? "" : code.getValue();
         String link = worldInvite == null ? "" : worldInvite.getValue();
-        worldInvite = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 - 29,
+        String manualAddress = manualIp == null ? "" : manualIp.getValue();
+        String manualSecret = manualPassword == null ? "" : manualPassword.getValue();
+        worldInvite = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 - 56,
                 210, 20, Component.literal("World invite")));
         worldInvite.setMaxLength(1024);
         worldInvite.setValue(link);
         worldInvite.setHint(Component.literal("Paste world invite (optional)"));
-        code = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 + 1,
+        code = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 - 32,
                 210, 20, Component.literal("Pairing code")));
         code.setMaxLength(24);
         code.setValue(value);
         code.setHint(Component.literal("Pairing code"));
+        manualIp = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 - 8,
+                210, 20, Component.literal("Manual server IP")));
+        manualIp.setMaxLength(64);
+        manualIp.setValue(manualAddress);
+        manualIp.setHint(Component.literal("Manual server IP, e.g. 26.x.x.x (optional)"));
+        manualPassword = addRenderableWidget(new EditBox(font, width / 2 - 105, height / 2 + 16,
+                210, 20, Component.literal("Manual network password")));
+        manualPassword.setMaxLength(256);
+        manualPassword.setValue(manualSecret);
+        manualPassword.setHint(Component.literal("Network password (manual backup)"));
         submit = addRenderableWidget(Button.builder(Component.literal("Pair"), button -> pair())
-                .bounds(width / 2 - 105, height / 2 + 30, 100, 20).build());
+                .bounds(width / 2 - 105, height / 2 + 42, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Back"), button -> onClose())
-                .bounds(width / 2 + 5, height / 2 + 30, 100, 20).build());
+                .bounds(width / 2 + 5, height / 2 + 42, 100, 20).build());
         nextServer = addRenderableWidget(Button.builder(Component.literal("Next server"), button -> {
             var list = servers;
             if (list.size() > 1) {
                 serverIndex = (Math.min(serverIndex, list.size() - 1) + 1) % list.size();
                 status = null;
             }
-        }).bounds(width / 2 - 105, height / 2 + 55, 210, 20).build());
+        }).bounds(width / 2 - 105, height / 2 + 66, 210, 20).build());
         submit.active = !busy;
         startDiscovery();
         setInitialFocus(code);
@@ -124,6 +138,8 @@ public final class PairScreen extends Screen {
         }
         String name = minecraft.getUser().getName();
         String worldLink = worldInvite.getValue();
+        String manualIpValue = manualIp == null ? "" : manualIp.getValue().strip();
+        String manualPasswordValue = manualPassword == null ? "" : manualPassword.getValue().strip();
         var list = servers;
         Discovery.Server chosen = worldLink.isBlank() && !list.isEmpty() ? list.get(Math.min(serverIndex, list.size() - 1)) : null;
         Path game = minecraft.gameDirectory.toPath();
@@ -143,10 +159,23 @@ public final class PairScreen extends Screen {
                     try {
                         invite = Guest.Invite.packaged();
                     } catch (IOException noPackaged) {
-                        var found = RelayClient.resolve(Relay.DEFAULT_URL, entered);
-                        OpenRadBridge.ensureConnected(minecraft.gameDirectory.toPath(), found.networkName(), found.networkPassword());
-                        hosted = new WorldInvite(found.vip(), found.virtualPort(), found.name(), found.fingerprint(),
-                                found.voicePort(), OpenRadBridge.MARKER);
+                        try {
+                            var found = RelayClient.resolve(Relay.DEFAULT_URL, entered);
+                            OpenRadBridge.ensureConnected(game, found.networkName(), found.networkPassword());
+                            hosted = new WorldInvite(found.vip(), found.virtualPort(), found.name(), found.fingerprint(),
+                                    found.voicePort(), OpenRadBridge.MARKER);
+                        } catch (IOException lookupError) {
+                            if (manualIpValue.isEmpty()) {
+                                throw new IOException("Lookup server unavailable. Enter the server's 26.x.x.x IP and network password, then press Pair.");
+                            }
+                            if (!manualIpValue.matches("26(?:\\.(?:0|[1-9][0-9]{0,2})){3}")) {
+                                throw new IOException("Enter the server's OpenRad 26.x.x.x IP.");
+                            }
+                            String secret = manualPasswordValue.isEmpty() ? OpenRadBridge.PASSWORD : manualPasswordValue;
+                            OpenRadBridge.ensureConnected(game, OpenRadBridge.NETWORK, secret);
+                            String fingerprint = OpenRadBridge.fingerprint(manualIpValue, 25565);
+                            hosted = new WorldInvite(manualIpValue, 25565, "DABOIS", fingerprint, 24454, OpenRadBridge.MARKER);
+                        }
                         invite = hosted.connection();
                     }
                 }
@@ -234,7 +263,7 @@ public final class PairScreen extends Screen {
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
-        graphics.centeredText(font, title, width / 2, height / 2 - 69, 0xffffffff);
+        graphics.centeredText(font, title, width / 2, height / 2 - 90, 0xffffffff);
         Component shown = status;
         if (shown == null) {
             var list = servers;
@@ -247,11 +276,11 @@ public final class PairScreen extends Screen {
         }
         graphics.centeredText(font, shown.getString().length() > 85
                 ? shown.getString().substring(0, 82) + "…" : shown.getString(),
-                width / 2, height / 2 - 47, 0xffffffff);
+                width / 2, height / 2 - 71, 0xffffffff);
         String network = EmbeddedZeroTier.status();
         if (!network.isEmpty()) {
             graphics.centeredText(font, font.plainSubstrByWidth(network, width - 16),
-                    width / 2, height / 2 + 82, 0xffaaaaaa);
+                    width / 2, height / 2 + 90, 0xffaaaaaa);
         }
     }
 

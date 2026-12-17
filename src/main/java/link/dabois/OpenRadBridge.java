@@ -160,6 +160,25 @@ final class OpenRadBridge {
         }
     }
 
+    static String fingerprint(String vip, int port) throws IOException {
+        try (Socket raw = connect(vip, port)) {
+            var context = javax.net.ssl.SSLContext.getInstance("TLS");
+            context.init(null, new javax.net.ssl.TrustManager[]{new javax.net.ssl.X509TrustManager() {
+                @Override public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType) { }
+                @Override public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType) { }
+                @Override public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[0]; }
+            }}, new java.security.SecureRandom());
+            var tls = (javax.net.ssl.SSLSocket) context.getSocketFactory().createSocket(raw, vip, port, true);
+            tls.setEnabledProtocols(new String[]{"TLSv1.3"});
+            tls.startHandshake();
+            var certificate = tls.getSession().getPeerCertificates()[0].getEncoded();
+            tls.close();
+            return HexFormat.of().formatHex(Link.digest(certificate));
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IOException("Could not read the server certificate: " + e.getMessage(), e);
+        }
+    }
+
     static Socket connect(String vip, int port) throws IOException {
         Object controller = controller();
         if (controller == null) {
