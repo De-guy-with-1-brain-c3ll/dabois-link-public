@@ -29,12 +29,6 @@ public final class Setup {
             + "/paper-26.3-273.jar";
     private static final String PAPER_VOICE_URL = "https://cdn.modrinth.com/data/9eGKb6K1/versions/3Br8wxJY/voicechat-bukkit-2.6.27.jar";
     private static final String PAPER_VOICE_SHA512 = "9d55c64e79289da87b6c51295124477b4061f5820bd68370c1f6b82137c7ca19d5db7bc05828f12091f23c6ddf1b328b8c5018d4df85fa7c3ddacc6f8f114abe";
-    private static final String MAC_RADMIN = "https://github.com/islamyus/radmin-vpn-mac/releases/download/v0.3.3/Radmin-VPN-Mac-0.3.3-arm64.dmg";
-    private static final String MAC_RADMIN_SHA256 = "9b2769c9826f98bc0eeecd70a118f697d89f403ce372e21b1f931cc7f4b147b1";
-    private static final String LINUX_RADMIN = "https://github.com/gringoestrangeiro/openrad/releases/download/v2.4.5/openrad-v2.4.5-linux-x86_64.tar.gz";
-    private static final String LINUX_RADMIN_SHA256 = "d91a1f4ec2d3c6c41fb25dec648410343b599cabdec8a323eee2724390e3c232";
-    private static final String WINDOWS_RADMIN = "https://download.radmin-vpn.com/download/files/Radmin_VPN_2.1.4951.1.exe";
-    private static final String WINDOWS_RADMIN_SHA256 = "e16711e2e3e59f6603f51f437197215b1914a3d8316e1f633260178b959921f7";
     private static final Path ADMIN_CONFIG = Path.of("config", "dabois-link");
     private static final Path APPLY_REQUEST = ADMIN_CONFIG.resolve("apply-request.properties");
     private static final HttpClient HTTP = HttpClient.newBuilder()
@@ -64,7 +58,7 @@ public final class Setup {
         if (quick) return;
         Path home = Path.of(System.getProperty("user.home"));
         location.setText((server ? defaultServerFolder(home) : defaultGame(home)).toString());
-        connection.setText(server ? (paperOnly() ? paperAddress() : includesPaper() ? radminAddress() : "localhost") : "");
+        connection.setText(server ? (includesPaper() ? paperAddress() : "localhost") : "");
         var form = new JPanel();
         form.setBorder(BorderFactory.createEmptyBorder(20, 22, 20, 22));
         form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
@@ -90,13 +84,13 @@ public final class Setup {
                     ? home.resolve("DABOIS Launcher") : existing).toString()));
         }
         addField(form, server ? "Server folder (existing server is upgraded)" : "Launcher or game folder", location, () -> choose(location, true));
-        addField(form, server ? (includesPaper() ? "Local or Radmin address" : "Address players can reach")
+        addField(form, server ? (includesPaper() ? "Local address" : "Address players can reach")
                         : "Dedicated server invite JAR (optional)",
-                connection, server ? (includesPaper() ? () -> connection.setText(paperOnly() ? paperAddress() : radminAddress()) : null)
+                connection, server ? (includesPaper() ? () -> connection.setText(paperAddress()) : null)
                         : () -> choose(connection, false));
         if (server) {
             addField(form, "Public connection port", port, null);
-            addText(form, includesPaper() ? "Radmin VPN is installed automatically during setup. Use your local address for LAN play, or join your private Radmin network."
+            addText(form, includesPaper() ? "Friends on the same LAN find this server from the code. Remote friends connect through the DABOIS relay automatically."
                     : "Use localhost for a test on this computer. For remote players, enter your reachable host or relay.");
             agreement.setAlignmentX(Component.LEFT_ALIGNMENT);
             form.add(agreement);
@@ -224,12 +218,7 @@ public final class Setup {
             @Override protected Path doInBackground() throws Exception {
                 if (server) {
                     Path existing = existingServer(home);
-                    String address = radminAddress();
-                    if (address.isEmpty() && includesPaper()) {
-                        ensureRadmin(ui.progress);
-                        address = radminAddress();
-                    }
-                    if (address.isEmpty()) address = localAddress();
+                    String address = localAddress();
                     if (existing != null) return upgradeServer(existing, address, 25576, true);
                     return installServer(host, address, 25576, true);
                 }
@@ -570,7 +559,7 @@ public final class Setup {
 
     private void install() {
         if (server && includesPaper() && connection.getText().isBlank()) {
-            connection.setText(radminAddress());
+            connection.setText(paperAddress());
         }
         if (location.getText().isBlank() || (connection.getText().isBlank() && server)
                 || (server && !agreement.isSelected())) {
@@ -597,11 +586,6 @@ public final class Setup {
             @Override protected Path doInBackground() throws Exception {
                 if (server) {
                     String address = input;
-                    if (includesPaper()) {
-                        ensureRadmin(progress);
-                        String detected = radminAddress();
-                        if (!detected.isEmpty()) address = detected;
-                    }
                     if (includesPaper() && Files.isRegularFile(destination.resolve("paper.jar"))) {
                         progress.setText("Upgrading existing DABOIS server…");
                         return upgradeServer(destination, address, publicPort, false);
@@ -734,110 +718,6 @@ public final class Setup {
         return Files.isRegularFile(folder.resolve("paper.jar")) ? "paper.jar" : "fabric-server-launch.jar";
     }
 
-    private static String radminAddress() {
-        try {
-            return NetworkInterface.networkInterfaces().flatMap(NetworkInterface::inetAddresses)
-                    .filter(address -> address instanceof Inet4Address && address.getAddress()[0] == 26)
-                    .map(InetAddress::getHostAddress).findFirst().orElse("");
-        } catch (SocketException e) {
-            return "";
-        }
-    }
-
-    private static void ensureRadmin(JLabel progress) throws Exception {
-        if (!radminAddress().isEmpty()) return;
-        String os = System.getProperty("os.name");
-        Path home = Path.of(System.getProperty("user.home"));
-        Path downloads = Files.createDirectories(home.resolve(".dabois-setup/radmin"));
-        String arch = System.getProperty("os.arch");
-        if (os.startsWith("Windows")) {
-            SwingUtilities.invokeLater(() -> progress.setText("Installing Radmin VPN…"));
-            if (!windowsRadminInstalled()) {
-                Path installer = downloads.resolve("Radmin_VPN_2.1.4951.1.exe");
-                download(WINDOWS_RADMIN, WINDOWS_RADMIN_SHA256, installer);
-                Process child = new ProcessBuilder(installer.toString(), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
-                        .redirectErrorStream(true).start();
-                try (var stream = child.getInputStream()) { stream.transferTo(OutputStream.nullOutputStream()); }
-                if (child.waitFor() != 0 || !windowsRadminInstalled()) {
-                    throw new IOException("Radmin VPN could not be installed. Install it manually from radmin-vpn.com, then run setup again.");
-                }
-            }
-            if (radminAddress().isEmpty()) {
-                Path app = windowsRadminApp();
-                if (app != null) new ProcessBuilder(app.toString()).start();
-            }
-        } else if (os.startsWith("Mac")) {
-            SwingUtilities.invokeLater(() -> progress.setText("Preparing Radmin VPN…"));
-            if (!arch.equals("aarch64")) throw new IOException("This Mac Radmin build requires Apple Silicon.");
-            Path systemApp = Path.of("/Applications/Radmin VPN.app");
-            Path userApp = home.resolve("Applications/Radmin VPN.app");
-            if (Files.isDirectory(systemApp) || Files.isDirectory(userApp)) {
-                new ProcessBuilder("/usr/bin/open", Files.isDirectory(systemApp) ? systemApp.toString() : userApp.toString()).start();
-            } else {
-                Path image = downloads.resolve("Radmin-VPN-Mac-0.3.3-arm64.dmg");
-                download(MAC_RADMIN, MAC_RADMIN_SHA256, image);
-                Files.createDirectories(userApp.getParent());
-                Path mount = Files.createTempDirectory(downloads, "mac-image-");
-                try {
-                    runInstaller("/usr/bin/hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount.toString(), image.toString());
-                    try {
-                        runInstaller("/usr/bin/ditto", mount.resolve("Radmin VPN.app").toString(), userApp.toString());
-                    } finally {
-                        runInstaller("/usr/bin/hdiutil", "detach", mount.toString());
-                    }
-                } finally {
-                    Files.deleteIfExists(mount);
-                }
-                new ProcessBuilder("/usr/bin/open", userApp.toString()).start();
-            }
-        } else if (os.equals("Linux")) {
-            SwingUtilities.invokeLater(() -> progress.setText("Preparing Radmin VPN…"));
-            if (!arch.equals("amd64") && !arch.equals("x86_64")) throw new IOException("The packaged Linux Radmin client requires x86-64.");
-            String folder = "openrad-v2.4.5-linux-x86_64";
-            Path desktop = downloads.resolve(folder).resolve("openrad-desktop");
-            if (!Files.isExecutable(desktop)) {
-                Path archive = downloads.resolve(folder + ".tar.gz");
-                download(LINUX_RADMIN, LINUX_RADMIN_SHA256, archive);
-                runInstaller("tar", "-xzf", archive.toString(), "-C", downloads.toString(),
-                        folder + "/openrad", folder + "/openrad-desktop");
-            }
-            new ProcessBuilder(desktop.toString()).directory(desktop.getParent().toFile()).start();
-        } else {
-            throw new IOException("Radmin setup is available on Windows, macOS and Linux.");
-        }
-        SwingUtilities.invokeLater(() -> progress.setText("Waiting for Radmin VPN network…"));
-        for (int i = 0; i < 240; i++) {
-            if (!radminAddress().isEmpty()) return;
-            Thread.sleep(1000);
-        }
-        throw new IOException("Radmin VPN is installed. Open Radmin VPN, join or create a network, then run setup again.");
-    }
-
-    private static boolean windowsRadminInstalled() {
-        return windowsRadminApp() != null;
-    }
-
-    private static Path windowsRadminApp() {
-        for (String variable : new String[]{"ProgramFiles", "ProgramFiles(x86)"}) {
-            String base = System.getenv(variable);
-            if (base == null) continue;
-            Path app = Path.of(base, "Radmin VPN", "Radmin VPN.exe");
-            if (Files.isRegularFile(app)) return app;
-        }
-        return null;
-    }
-
-    private static void runInstaller(String... command) throws IOException, InterruptedException {
-        Process child = new ProcessBuilder(command).redirectErrorStream(true).start();
-        String output;
-        try (var stream = child.getInputStream()) {
-            output = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-        }
-        if (child.waitFor() != 0) {
-            throw new IOException("Radmin setup helper failed. " + output.strip());
-        }
-    }
-
     private static Path installPlayer(Path destination, Path invite, boolean fresh) throws Exception {
         return fresh ? installFreshClient(destination, invite) : installClient(destination, invite);
     }
@@ -856,8 +736,6 @@ public final class Setup {
     }
 
     private static String paperAddress() {
-        String address = radminAddress();
-        if (!address.isEmpty()) return address;
         try {
             return localAddress();
         } catch (SocketException e) {
@@ -897,8 +775,6 @@ public final class Setup {
             try (var in = Files.newInputStream(file)) { properties.load(in); }
         }
         properties.setProperty("listenAddress", address);
-        if (address.startsWith("26.")) properties.setProperty("radminHost", address);
-        else properties.remove("radminHost");
         if (!paperOnly() && !properties.containsKey("voicePort")) properties.setProperty("voicePort", "24454");
         Path parent = Files.createDirectories(file.getParent());
         Path temp = Files.createTempFile(parent, ".server-", ".properties");
@@ -913,7 +789,7 @@ public final class Setup {
     private static Path upgradeServer(Path target, String address, int publicPort, boolean quick) throws Exception {
         if (!address.matches("[A-Za-z0-9.:-]{1,253}")) throw new IOException("Enter a hostname or IP address.");
         if (includesPaper() && NetworkInterface.getByInetAddress(InetAddress.getByName(address)) == null) {
-            throw new IOException("Enter an address assigned to this computer. For Radmin, connect to its network first.");
+            throw new IOException("Enter an address assigned to this computer.");
         }
         if (!Files.isRegularFile(target.resolve("paper.jar")) || !includesPaper()) {
             throw new IOException("Choose a DABOIS Paper server folder to upgrade.");
@@ -985,9 +861,8 @@ public final class Setup {
     private static Path installServer(Path target, String address, int publicPort, boolean quick) throws Exception {
         if (!address.matches("[A-Za-z0-9.:-]{1,253}")) throw new IOException("Enter a hostname or IP address.");
         boolean paper = includesPaper();
-        if (paper && ((!quick && !paperOnly() && !address.startsWith("26."))
-                || NetworkInterface.getByInetAddress(InetAddress.getByName(address)) == null)) {
-            throw new IOException("Enter an address assigned to this computer. For Radmin, connect to its network first.");
+        if (paper && NetworkInterface.getByInetAddress(InetAddress.getByName(address)) == null) {
+            throw new IOException("Enter an address assigned to this computer.");
         }
         if (Files.exists(target)) throw new IOException("Choose a new folder. Setup leaves existing servers and worlds alone.");
         Path parent = Files.createDirectories(target.getParent());
@@ -1037,8 +912,7 @@ public final class Setup {
             Path modConfig = Files.createDirectories(work.resolve(ADMIN_CONFIG));
             if (paper) Files.createFile(modConfig.resolve("restart.enabled"));
             Files.writeString(modConfig.resolve("server.properties"), paper
-                    ? "listenAddress=" + address + "\n" + (address.startsWith("26.") ? "radminHost=" + address + "\n" : "")
-                    + (paperOnly() ? "" : "voicePort=24454\n") : "voicePort=24454\n");
+                    ? "listenAddress=" + address + "\n" + (paperOnly() ? "" : "voicePort=24454\n") : "voicePort=24454\n");
             Path source = work.resolve("client-mod.jar");
             if (paper) payload("server-mod.jar", source);
             run(work, "-cp", paper ? source.getFileName().toString() : "mods/dabois-link.jar", "link.dabois.HostSetup",

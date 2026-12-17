@@ -13,9 +13,9 @@ import javax.net.ssl.*;
 
 final class Guest {
     record Invite(String host, int port, String name, String fingerprint, int voicePort,
-                  EmbeddedZeroTier.Settings overlay, String radminHost, int radminPort) {
+                  EmbeddedZeroTier.Settings overlay, String radminHost, int radminPort, String relay) {
         Invite(String host, int port, String name, String fingerprint, int voicePort) {
-            this(host, port, name, fingerprint, voicePort, null, "", 0);
+            this(host, port, name, fingerprint, voicePort, null, "", 0, "");
         }
 
         Invite(String host, int port, String name, String fingerprint) {
@@ -25,7 +25,7 @@ final class Guest {
         static Invite packaged() throws IOException {
             try (InputStream in = Guest.class.getResourceAsStream("/" + HostSetup.INVITE)) {
                 if (in == null) {
-                    throw new IOException("No server found on your LAN or Radmin network. Join the host's network, then press Pair.");
+                    throw new IOException("No server found on your LAN or through the relay.");
                 }
                 Properties invite = new Properties();
                 invite.load(in);
@@ -33,7 +33,8 @@ final class Guest {
                 return new Invite(invite.getProperty("host"), HostSetup.port(invite.getProperty("port")),
                         invite.getProperty("name"), invite.getProperty("fingerprint"), voice,
                         EmbeddedZeroTier.Settings.read(invite), HostSetup.radminAddress(invite),
-                        invite.containsKey("radminPort") ? HostSetup.port(invite.getProperty("radminPort")) : 25576);
+                        invite.containsKey("radminPort") ? HostSetup.port(invite.getProperty("radminPort")) : 25576,
+                        invite.getProperty("relay", ""));
             }
         }
     }
@@ -201,6 +202,14 @@ final class Guest {
                 return new X509Certificate[0];
             }
         };
+        if (!invite.relay.isEmpty()) {
+            try {
+                return pinnedTls(invite, trust, RelayClient.connectFingerprint(invite.relay, invite.fingerprint),
+                        invite.host, invite.port);
+            } catch (IOException e) {
+                throw new IOException("Could not connect through the DABOIS relay: " + e.getMessage(), e);
+            }
+        }
         if (!invite.radminHost.isEmpty() && hasRadminAddress()) {
             try {
                 return pinnedTls(invite, trust, Link.connect(invite.radminHost, invite.radminPort, 1200),

@@ -25,6 +25,7 @@ final class Host implements Closeable {
     private final Predicate<String> reserved;
     private final Closeable overlay;
     private final Closeable discovery;
+    private final RelayHost relay;
     private AdminGateway admin;
     private final Semaphore capacity = new Semaphore(32);
     private final ConcurrentHashMap<Socket, String> connections = new ConcurrentHashMap<>();
@@ -69,8 +70,21 @@ final class Host implements Closeable {
                 listener.getInetAddress(), listener.getInetAddress().isAnyLocalAddress());
         String fingerprint = Link.HEX.formatHex(Link.digest(HostSetup.keyStore(
                 directory.resolve("server.p12"), password).getCertificate("server").getEncoded()));
-        discovery = Discovery.announce(settings.getProperty("name", "DABOIS"), listener.getLocalPort(), voicePort,
-                fingerprint, listener.getInetAddress());
+        String name = settings.getProperty("name", "DABOIS");
+        discovery = Discovery.announce(name, listener.getLocalPort(), voicePort, fingerprint, listener.getInetAddress());
+        String relayUrl = settings.getProperty("relayUrl", Relay.DEFAULT_URL).strip();
+        if (relayUrl.isEmpty() || relayUrl.equalsIgnoreCase("none")) {
+            relay = null;
+        } else {
+            String targetHost = listener.getInetAddress().isAnyLocalAddress()
+                    ? "127.0.0.1" : listener.getInetAddress().getHostAddress();
+            relay = new RelayHost(relayUrl, name, fingerprint, voicePort, targetHost, listener.getLocalPort(),
+                    new RelayHost.Codes() {
+                        @Override public String player() throws IOException { return invitations.code(); }
+                        @Override public String admin() { return invitations.administratorCode(); }
+                    });
+            relay.start();
+        }
         Thread.startVirtualThread(this::accept);
     }
 
@@ -215,6 +229,7 @@ final class Host implements Closeable {
             Link.close(overlay);
         }
         Link.close(discovery);
+        if (relay != null) relay.close();
         Link.close(listener);
         connections.keySet().forEach(Link::close);
         deadlines.shutdownNow();

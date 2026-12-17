@@ -2,15 +2,15 @@
 
 [Download DABOIS Link](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/) or open the [step-by-step setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/instructions.html).
 
-DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. On the same LAN or Radmin network, a four-digit player code alone adds a saved Multiplayer entry: hosts announce themselves over UDP 25577 and clients discover them automatically. Invite text and the host-generated friends JAR still work as fallbacks. A separate one-time admin code unlocks the in-game server dashboard.
+DABOIS Link adds **Pair server** to Minecraft Java 26.3 on Fabric. A four-digit player code alone adds a saved Multiplayer entry: hosts announce themselves over UDP 25577 for LAN discovery, and when that fails the client connects through the DABOIS relay (`wss://relay.dabois123413.dpdns.org/relay`). Invite text and the host-generated friends JAR still work as fallbacks. A separate one-time admin code unlocks the in-game server dashboard.
 
 ## Get started
 
 For a dedicated Paper server, download [DABOIS Setup](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/#downloads) and choose **Host a server**. To play, install the mod JAR in your Fabric profile.
 
-1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.9/dabois-link.jar).
+1. Download [dabois-link.jar](https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.10/dabois-link.jar).
 2. Put the JAR in the `mods` folder of your Minecraft Java 26.3 profile with Fabric Loader 0.20.1 or later.
-3. Launch that profile and open **Multiplayer → Pair server**. On the same LAN or the host’s Radmin network, enter the four-digit player code and select **Pair**. Pasting the host’s invite still works as a fallback.
+3. Launch that profile and open **Multiplayer → Pair server**. Enter the four-digit player code and select **Pair**. LAN discovery runs first; online play uses the DABOIS relay automatically. Pasting the host’s invite still works as a fallback.
 
 To host a single-player world or run a dedicated Paper server, follow the [setup guide](https://de-guy-with-1-brain-c3ll.github.io/dabois-link-public/instructions.html).
 
@@ -24,9 +24,19 @@ The updater verifies the published GitHub asset digest and the Minecraft version
 
 ### Host a single-player world
 
-Install DABOIS Link in the host and players’ Fabric 26.3 profiles. In a single-player world, open the pause menu and select **Host World**. Choose an address friends can reach over LAN, Radmin, or a forwarded port, then share the four-digit player code. Guests on the same LAN or Radmin network open **Multiplayer → Pair server**, enter the code, and select **Pair**; the world is discovered automatically and appears in their saved Multiplayer list. Pasting **Copy world invite** remains an optional fallback. Reuse the same address and port the next time you host. To close the connection, select **Stop hosting** or quit the world.
+Install DABOIS Link in the host and players’ Fabric 26.3 profiles. In a single-player world, open the pause menu and select **Host World**. Choose the local address, then share the four-digit player code. Guests open **Multiplayer → Pair server**, enter the code, and select **Pair**; LAN discovery or the DABOIS relay finds the world and it appears in their saved Multiplayer list. Pasting **Copy world invite** remains an optional fallback. Reuse the same address and port the next time you host. To close the connection, select **Stop hosting** or quit the world.
 
 DAB013 is the connection protocol used by current DABOIS Link clients. It negotiates a six-byte preamble over pinned TLS before sending pairing, gameplay, voice, or administrator messages. The same listener also accepts the original DAB2 preamble and requests. Existing invites and device pairings work with both. Current clients can use DAB2 on older servers.
+
+## Relay server
+
+The mod and plugin connect to `wss://relay.dabois123413.dpdns.org/relay` by default when LAN discovery fails. To run the relay elsewhere, use JDK 25 and a tunnel that forwards WebSocket traffic to port `8787`:
+
+```sh
+java -Xmx96m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -cp dabois-link.jar link.dabois.Relay --port 8787
+```
+
+The relay only forwards bytes; TLS stays pinned end-to-end between the player and the host. Set `relayUrl=none` in `config/dabois-link/server.properties` to disable the relay for a host, or set `relayUrl=` to another `wss://` endpoint.
 
 ## Manual Fabric host setup
 

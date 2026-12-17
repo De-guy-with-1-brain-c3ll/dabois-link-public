@@ -136,7 +136,20 @@ public final class PairScreen extends Screen {
                 if (hosted == null && chosen != null) {
                     hosted = new WorldInvite(chosen.host(), chosen.port(), chosen.name(), chosen.fingerprint(), chosen.voicePort());
                 }
-                Guest.Invite invite = hosted == null ? Guest.Invite.packaged() : hosted.connection();
+                Guest.Invite invite;
+                if (hosted != null) {
+                    invite = hosted.connection();
+                } else {
+                    try {
+                        invite = Guest.Invite.packaged();
+                    } catch (IOException noPackaged) {
+                        var found = RelayClient.resolve(Relay.DEFAULT_URL, entered);
+                        String relayHost = java.net.URI.create(Relay.DEFAULT_URL).getHost();
+                        hosted = new WorldInvite(relayHost, 443, found.name(), found.fingerprint(),
+                                found.voicePort(), Relay.DEFAULT_URL);
+                        invite = hosted.connection();
+                    }
+                }
                 configureOverlay(invite);
                 Path saved = storage(invite);
                 String token = Files.isRegularFile(saved) ? Link.read(saved).getProperty("token") : deviceToken;
@@ -226,7 +239,7 @@ public final class PairScreen extends Screen {
         if (shown == null) {
             var list = servers;
             if (list.isEmpty()) {
-                shown = Component.literal("Searching for a server on your LAN or Radmin network…");
+                shown = Component.literal("Searching for a server on your LAN or relay…");
             } else {
                 var server = list.get(Math.min(serverIndex, list.size() - 1));
                 shown = Component.literal("Found " + server.name() + " · " + server.host() + " · enter code");

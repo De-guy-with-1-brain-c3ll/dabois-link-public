@@ -14,7 +14,7 @@ public final class WorldHostingScreen extends Screen {
     private EditBox port;
     private String savedAddress = WorldHosting.defaultAddress();
     private String savedPort = "25576";
-    private String status = "Use your LAN, Radmin, or a forwarded public address.";
+    private String status = "Use your LAN address; remote players connect through the DABOIS relay.";
     private boolean busy;
 
     public WorldHostingScreen(Screen previous) {
@@ -88,7 +88,7 @@ public final class WorldHostingScreen extends Screen {
         if (minecraft.getSingleplayerServer() != server || minecraft.gui.screen() != this) return;
         try {
             String pairing = WorldHosting.start(server, prepared).host().invitations.code();
-            status = "Hosting. Player code " + pairing + ". Players on your LAN or Radmin network pair with just this code.";
+            status = "Hosting. Player code " + pairing + ". Players on your LAN or online through the relay pair with just this code.";
             rebuildWidgets();
         } catch (Exception e) {
             fail(e);
