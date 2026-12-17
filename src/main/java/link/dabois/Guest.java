@@ -202,6 +202,13 @@ final class Guest {
                 return new X509Certificate[0];
             }
         };
+        if (invite.relay.equals(OpenRadBridge.MARKER)) {
+            try {
+                return pinnedTls(invite, trust, OpenRadBridge.connect(invite.host, invite.port), invite.host, invite.port);
+            } catch (IOException e) {
+                throw new IOException("Could not connect through OpenRad: " + e.getMessage(), e);
+            }
+        }
         if (!invite.relay.isEmpty()) {
             try {
                 return pinnedTls(invite, trust, RelayClient.connectFingerprint(invite.relay, invite.fingerprint),

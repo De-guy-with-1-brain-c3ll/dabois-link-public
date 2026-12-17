@@ -16,6 +16,16 @@ public final class ReleaseScreen extends Screen {
         @Override
         public void onInitializeClient() {
             if (updates != null) updates.check(false);
+            var game = FabricLoader.getInstance().getGameDir();
+            Thread.startVirtualThread(() -> {
+                try {
+                    boolean installed = OpenRadBridge.ensureInstalled(game);
+                    OpenRadBridge.writeConfig(game);
+                    if (installed) System.out.println("[DABOIS Link] Installed OpenRad networking. Restart Minecraft to use online pairing.");
+                } catch (Exception e) {
+                    System.err.println("[DABOIS Link] OpenRad networking install failed: " + e.getMessage());
+                }
+            });
         }
     }
 

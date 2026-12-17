@@ -769,6 +769,26 @@ public final class Setup {
         return existing != null ? existing : newServerFolder(home);
     }
 
+    private static void writeOpenRadConfiguration(Path plugins, String address, int listenPort) throws IOException {
+        Path directory = Files.createDirectories(plugins.resolve("OpenRadPlugin"));
+        Files.writeString(directory.resolve("config.yml"), """
+                bridge:
+                  enabled: true
+                  backend-host: "%s"
+                  backend-port: %d
+                  listen-virtual-port: 25565
+                vpn:
+                  device-name: "DABOIS Server"
+                  networks:
+                    - name: "DABOIS-Link-Net-b4a62ab3b28a"
+                      secret: "dabois-network"
+                      allow-rids: []
+                      deny-rids: []
+                """.formatted(address, listenPort));
+        Files.writeString(directory.resolve("secrets.properties"),
+                "dabois-network=1c3673e5e502c4f2ec61fd2cf519da4d881d99ff\n");
+    }
+
     private static void updateServerProperties(Path file, String address) throws IOException {
         var properties = new java.util.Properties();
         if (Files.isRegularFile(file)) {
@@ -811,6 +831,10 @@ public final class Setup {
         }
         Path plugins = Files.createDirectories(target.resolve("plugins"));
         payload("paper-plugin.jar", plugins.resolve("dabois-link-paper.jar"));
+        if (Setup.class.getResource("/payload/openrad-plugin.jar") != null) {
+            payload("openrad-plugin.jar", plugins.resolve("OpenRadPlugin.jar"));
+            writeOpenRadConfiguration(plugins, address, publicPort);
+        }
         if (!paperOnly()) {
             if (quick) {
                 payload("paper-voice.jar", plugins.resolve("voicechat-bukkit.jar"));
@@ -885,6 +909,10 @@ public final class Setup {
                     download(PAPER_VOICE_URL, PAPER_VOICE_SHA512, plugins.resolve("voicechat-bukkit.jar"));
                 }
                 payload("paper-plugin.jar", plugins.resolve("dabois-link-paper.jar"));
+                if (Setup.class.getResource("/payload/openrad-plugin.jar") != null) {
+                    payload("openrad-plugin.jar", plugins.resolve("OpenRadPlugin.jar"));
+                    writeOpenRadConfiguration(plugins, address, publicPort);
+                }
                 if (!paperOnly()) {
                     Path voice = Files.createDirectory(plugins.resolve("voicechat"));
                     Files.writeString(voice.resolve("voicechat-server.properties"), "bind_address=127.0.0.1\nport=24454\n");

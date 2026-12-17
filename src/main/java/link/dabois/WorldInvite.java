@@ -22,7 +22,8 @@ record WorldInvite(String host, int port, String world, String fingerprint, int 
         if (!host.matches("[A-Za-z0-9.:-]{1,253}") || port < 1 || port > 65535
                 || world.isBlank() || world.length() > 64 || !fingerprint.matches("[a-f0-9]{64}")
                 || voicePort < 0 || voicePort > 65535
-                || (!relay.isEmpty() && (relay.length() > 512 || !relay.matches("wss?://[^\\s]+")))) {
+                || (!relay.isEmpty() && !relay.equals("openrad")
+                        && (relay.length() > 512 || !relay.matches("wss?://[^\\s]+")))) {
             throw new IllegalArgumentException("The world invite contains an invalid address, port, or server identity.");
         }
     }

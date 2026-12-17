@@ -24,6 +24,10 @@ public final class Relay {
     static final int ROLE_UPDATE = 2;
     static final int ROLE_CLIENT = 3;
     static final int META = 4;
+    static final int ROLE_HOST_V2 = 5;
+    static final int ROLE_UPDATE_V2 = 6;
+    static final int ROLE_LOOKUP = 7;
+    static final int META_V2 = 8;
     static final int JOIN_REQUEST = 0x10;
     static final int JOIN_ATTACH = 0x11;
     static final int ERROR = 0x7f;
@@ -34,6 +38,10 @@ public final class Relay {
         final String fingerprint;
         final int voicePort;
         final Set<String> keys = new HashSet<>();
+        volatile String vip = "";
+        volatile String networkName = "";
+        volatile String networkPassword = "";
+        volatile int virtualPort = 25565;
 
         Registration(WebSocketChannel control, String name, String fingerprint, int voicePort) {
             this.control = control;
@@ -92,8 +100,9 @@ public final class Relay {
                 DataInputStream din = new DataInputStream(ws.input());
                 int role = din.readUnsignedByte();
                 switch (role) {
-                    case ROLE_HOST -> hostControl(ws, din);
+                    case ROLE_HOST, ROLE_HOST_V2 -> hostControl(ws, din, role == ROLE_HOST_V2);
                     case ROLE_CLIENT -> client(ws, din);
+                    case ROLE_LOOKUP -> lookup(ws, din);
                     case JOIN_ATTACH -> handedOff = attach(ws, din);
                     default -> error(ws, "Unknown relay role.");
                 }
@@ -107,7 +116,7 @@ public final class Relay {
         }
     }
 
-    private void hostControl(WebSocketChannel ws, DataInputStream din) throws IOException {
+    private void hostControl(WebSocketChannel ws, DataInputStream din, boolean metadata) throws IOException {
         String name = din.readUTF();
         String fingerprint = din.readUTF();
         int voicePort = din.readInt();
@@ -119,6 +128,13 @@ public final class Relay {
             return;
         }
         var registration = new Registration(ws, name, fingerprint, voicePort);
+        if (metadata) {
+            registration.vip = din.readUTF().strip();
+            registration.networkName = din.readUTF().strip();
+            registration.networkPassword = din.readUTF();
+            int virtualPort = din.readInt();
+            if (virtualPort >= 1 && virtualPort <= 65535) registration.virtualPort = virtualPort;
+        }
         synchronized (lock) {
             fingerprints.put(fingerprint, registration);
             updateKeys(registration, player, admin);
@@ -126,11 +142,16 @@ public final class Relay {
         try {
             while (true) {
                 int type = din.readUnsignedByte();
-                if (type == ROLE_UPDATE) {
+                if (type == ROLE_UPDATE || type == ROLE_UPDATE_V2) {
                     String nextPlayer = normalize(din.readUTF());
                     String nextAdmin = normalize(din.readUTF());
+                    String nextVip = null;
+                    if (type == ROLE_UPDATE_V2) nextVip = din.readUTF().strip();
                     synchronized (lock) {
-                        if (fingerprints.get(fingerprint) == registration) updateKeys(registration, nextPlayer, nextAdmin);
+                        if (fingerprints.get(fingerprint) == registration) {
+                            updateKeys(registration, nextPlayer, nextAdmin);
+                            if (nextVip != null) registration.vip = nextVip;
+                        }
                     }
                 }
             }
@@ -205,6 +226,37 @@ public final class Relay {
         } finally {
             pending.remove(id);
         }
+    }
+
+    private void lookup(WebSocketChannel ws, DataInputStream din) throws IOException {
+        String key = normalize(din.readUTF());
+        Registration registration;
+        synchronized (lock) {
+            registration = keys.get(key);
+            if (registration == null) registration = fingerprints.get(key);
+        }
+        if (registration == null) {
+            error(ws, "No DABOIS server is online with that code.");
+            Link.close(ws);
+            return;
+        }
+        if (registration.vip.isEmpty()) {
+            error(ws, "The server is still starting its OpenRad connection. Try again in a few seconds.");
+            Link.close(ws);
+            return;
+        }
+        final Registration target = registration;
+        send(ws, output -> {
+            output.writeByte(META_V2);
+            output.writeUTF(target.fingerprint);
+            output.writeInt(target.voicePort);
+            output.writeUTF(target.name);
+            output.writeUTF(target.vip);
+            output.writeUTF(target.networkName);
+            output.writeUTF(target.networkPassword);
+            output.writeInt(target.virtualPort);
+        });
+        Link.close(ws);
     }
 
     private boolean attach(WebSocketChannel ws, DataInputStream din) throws IOException {

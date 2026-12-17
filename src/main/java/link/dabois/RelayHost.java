@@ -18,10 +18,20 @@ final class RelayHost implements Closeable {
     private final String targetHost;
     private final int targetPort;
     private final Codes codes;
+    private final String networkName;
+    private final String networkPassword;
+    private final int virtualPort;
+    private final java.util.function.Supplier<String> vip;
     private volatile boolean closed;
     private volatile WebSocketChannel control;
 
     RelayHost(String url, String name, String fingerprint, int voicePort, String targetHost, int targetPort, Codes codes) {
+        this(url, name, fingerprint, voicePort, targetHost, targetPort, codes, "", "", 0, null);
+    }
+
+    RelayHost(String url, String name, String fingerprint, int voicePort, String targetHost, int targetPort,
+              Codes codes, String networkName, String networkPassword, int virtualPort,
+              java.util.function.Supplier<String> vip) {
         this.url = url;
         this.name = name;
         this.fingerprint = fingerprint;
@@ -29,6 +39,10 @@ final class RelayHost implements Closeable {
         this.targetHost = targetHost;
         this.targetPort = targetPort;
         this.codes = codes;
+        this.networkName = networkName == null ? "" : networkName;
+        this.networkPassword = networkPassword == null ? "" : networkPassword;
+        this.virtualPort = virtualPort;
+        this.vip = vip;
     }
 
     void start() {
@@ -41,7 +55,7 @@ final class RelayHost implements Closeable {
             try {
                 ws = WebSocketChannel.connect(url);
                 control = ws;
-                register(ws, Relay.ROLE_HOST);
+                register(ws, Relay.ROLE_HOST_V2);
                 startUpdates(ws);
                 var in = new DataInputStream(ws.input());
                 while (!closed) {
@@ -74,9 +88,9 @@ final class RelayHost implements Closeable {
         Thread.startVirtualThread(() -> {
             while (!closed && !ws.isClosed()) {
                 try {
-                    Thread.sleep(15_000);
+                    Thread.sleep(5_000);
                     if (closed || ws.isClosed()) return;
-                    register(ws, Relay.ROLE_UPDATE);
+                    register(ws, Relay.ROLE_UPDATE_V2);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     return;
@@ -91,15 +105,26 @@ final class RelayHost implements Closeable {
     private void register(WebSocketChannel ws, int role) throws IOException {
         String player = codes.player();
         String admin = codes.admin();
+        String currentVip = vip == null ? "" : vip.get();
+        if (currentVip == null) currentVip = "";
+        final String hostVip = currentVip.strip();
         Relay.send(ws, out -> {
             out.writeByte(role);
-            if (role == Relay.ROLE_HOST) {
+            if (role == Relay.ROLE_HOST_V2) {
                 out.writeUTF(name == null ? "DABOIS" : name);
                 out.writeUTF(fingerprint);
                 out.writeInt(voicePort);
             }
             out.writeUTF(player == null ? "" : player);
             out.writeUTF(admin == null ? "" : admin);
+            if (role == Relay.ROLE_HOST_V2) {
+                out.writeUTF(hostVip);
+                out.writeUTF(networkName);
+                out.writeUTF(networkPassword);
+                out.writeInt(virtualPort);
+            } else if (role == Relay.ROLE_UPDATE_V2) {
+                out.writeUTF(hostVip);
+            }
         });
     }
 

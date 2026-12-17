@@ -10,3 +10,4 @@
 identity.secret
 authtoken.secret
 dabois-link-invite.properties
+!setup/vendor/*.jar

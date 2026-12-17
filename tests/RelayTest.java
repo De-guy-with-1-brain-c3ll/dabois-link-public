@@ -65,7 +65,7 @@ public final class RelayTest {
                 new RelayHost.Codes() {
                     @Override public String player() { return playerCode; }
                     @Override public String admin() { return adminCode; }
-                });
+                }, "TestNet", "TestPass123", 25565, () -> "26.1.2.3");
         host.start();
         try {
             RelayClient.Resolved resolved = null;
@@ -83,6 +83,8 @@ public final class RelayTest {
             check(resolved.fingerprint().equals(fingerprint), "wrong fingerprint from relay");
             check(resolved.voicePort() == 24454, "wrong voice port from relay");
             check(resolved.name().equals("Relay test"), "wrong server name from relay");
+            check(resolved.vip().equals("26.1.2.3"), "wrong VIP from relay");
+            check(resolved.networkName().equals("TestNet") && resolved.networkPassword().equals("TestPass123"), "wrong network metadata");
             check(RelayClient.resolve(url, adminCode).fingerprint().equals(fingerprint), "admin code did not resolve");
 
             var invite = new Guest.Invite("relay.test", 443, resolved.name(), resolved.fingerprint(),

@@ -144,9 +144,9 @@ public final class PairScreen extends Screen {
                         invite = Guest.Invite.packaged();
                     } catch (IOException noPackaged) {
                         var found = RelayClient.resolve(Relay.DEFAULT_URL, entered);
-                        String relayHost = java.net.URI.create(Relay.DEFAULT_URL).getHost();
-                        hosted = new WorldInvite(relayHost, 443, found.name(), found.fingerprint(),
-                                found.voicePort(), Relay.DEFAULT_URL);
+                        OpenRadBridge.ensureConnected(minecraft.gameDirectory.toPath(), found.networkName(), found.networkPassword());
+                        hosted = new WorldInvite(found.vip(), found.virtualPort(), found.name(), found.fingerprint(),
+                                found.voicePort(), OpenRadBridge.MARKER);
                         invite = hosted.connection();
                     }
                 }

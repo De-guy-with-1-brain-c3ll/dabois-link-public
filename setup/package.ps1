@@ -39,6 +39,10 @@ if (!$PaperOnly -and !$ClientOnly) {
 Copy-Item -LiteralPath $ModJar -Destination (Join-Path $payload 'server-mod.jar')
 if ($PaperPlugin) {
     Copy-Item -LiteralPath $PaperPlugin -Destination (Join-Path $payload 'paper-plugin.jar')
+    $openRadPlugin = Join-Path $PSScriptRoot 'vendor/OpenRadPlugin.jar'
+    if (Test-Path -LiteralPath $openRadPlugin) {
+        Copy-Item -LiteralPath $openRadPlugin -Destination (Join-Path $payload 'openrad-plugin.jar')
+    }
 }
 if ($PaperOnly) {
     if (!$PaperPlugin -or !$PaperRuntime) { throw 'Specify the plugin and runtime with -PaperPlugin and -PaperRuntime.' }
@@ -176,13 +180,13 @@ foreach ($platform in 'Windows','Mac','Linux') {
         $readme = Join-Path $folder 'Read me.txt'
         $instructions = if ($role -eq 'client') {
             if ($PaperPlugin) {
-                "Extract this ZIP and open Play DABOIS. Choose an existing launcher or fresh HMCL. Open Multiplayer > Pair server, enter the four-digit code, and select Pair; the server is found on the LAN or through the DABOIS relay automatically. Pasting an invite or choosing the host's invite JAR still works as a fallback."
+                "Extract this ZIP and open Play DABOIS. Choose an existing launcher or fresh HMCL. On first game launch the mod adds OpenRad networking and Fabric API to mods; restart once if asked. Open Multiplayer > Pair server, enter the four-digit code, and select Pair; the server is found on the LAN or connects through OpenRad automatically. Pasting an invite or choosing the host's invite JAR still works as a fallback."
             } else {
                 "Extract this ZIP and open Play DABOIS. Choose fresh HMCL or your existing launcher. Use the included invite if available, or select the JAR your host sent. Launch DABOIS-26.3-Fabric from your launcher. Internet access is needed to prepare a fresh game."
             }
         } else {
             if ($PaperPlugin) {
-                "Extract this ZIP, open Host DABOIS, and accept the Minecraft EULA. Setup detects your local address, upgrades an existing DABOIS Server folder in place, and connects to the DABOIS relay with no VPN client or port forwarding. Start the server and share the four-digit player code; players on your LAN or online pair with just the code. Keep the admin code private. Internet access is needed during setup."
+                "Extract this ZIP, open Host DABOIS, and accept the Minecraft EULA. Setup detects your local address, installs the OpenRad server plugin, and upgrades an existing DABOIS Server folder in place. No VPN client or port forwarding is needed. Start the server and share the four-digit player code; players on your LAN or online pair with just the code. Keep the admin code private. Internet access is needed during setup."
             } else {
                 "Extract this ZIP. Open Host DABOIS, choose a new server folder, and accept the Minecraft EULA. Start the server from Setup and share the generated friends JAR with players. Remote players need a reachable host address or a relay. Internet access is needed during setup."
             }

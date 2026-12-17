@@ -11,14 +11,23 @@ import java.net.SocketOption;
 import java.util.Set;
 
 final class RelayClient {
-    record Resolved(String fingerprint, int voicePort, String name) {}
+    record Resolved(String fingerprint, int voicePort, String name, String vip, String networkName,
+                    String networkPassword, int virtualPort) {}
 
     private RelayClient() {}
 
     static Resolved resolve(String relayUrl, String code) throws IOException {
         WebSocketChannel ws = WebSocketChannel.connect(relayUrl);
         try {
-            return open(ws, code);
+            Relay.send(ws, out -> {
+                out.writeByte(Relay.ROLE_LOOKUP);
+                out.writeUTF(code == null ? "" : code.strip().toLowerCase(java.util.Locale.ROOT));
+            });
+            var in = new DataInputStream(ws.input());
+            int type = in.readUnsignedByte();
+            if (type == Relay.ERROR) throw new IOException(in.readUTF());
+            if (type != Relay.META_V2) throw new IOException("Unexpected relay response.");
+            return new Resolved(in.readUTF(), in.readInt(), in.readUTF(), in.readUTF(), in.readUTF(), in.readUTF(), in.readInt());
         } finally {
             ws.close();
         }
@@ -47,7 +56,7 @@ final class RelayClient {
         String fingerprint = in.readUTF();
         int voicePort = in.readInt();
         String name = in.readUTF();
-        return new Resolved(fingerprint, voicePort, name);
+        return new Resolved(fingerprint, voicePort, name, "", "", "", 0);
     }
 
     private static final class TunnelSocket extends Socket {

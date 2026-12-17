@@ -26,6 +26,7 @@ final class Host implements Closeable {
     private final Closeable overlay;
     private final Closeable discovery;
     private final RelayHost relay;
+    private final java.util.function.Supplier<String> vipSupply;
     private AdminGateway admin;
     private final Semaphore capacity = new Semaphore(32);
     private final ConcurrentHashMap<Socket, String> connections = new ConcurrentHashMap<>();
@@ -42,6 +43,13 @@ final class Host implements Closeable {
 
     Host(Path directory, String upstream, int upstreamPort, Predicate<String> reserved,
          net.minecraft.server.dedicated.DedicatedServer server, Consumer<Difficulty> setDifficulty) throws Exception {
+        this(directory, upstream, upstreamPort, reserved, server, setDifficulty, null);
+    }
+
+    Host(Path directory, String upstream, int upstreamPort, Predicate<String> reserved,
+         net.minecraft.server.dedicated.DedicatedServer server, Consumer<Difficulty> setDifficulty,
+         java.util.function.Supplier<String> vipSupply) throws Exception {
+        this.vipSupply = vipSupply;
         Properties settings = Link.read(directory.resolve("server.properties"));
         int port = HostSetup.port(settings.getProperty("listenPort"));
         voicePort = settings.containsKey("voicePort") ? HostSetup.port(settings.getProperty("voicePort")) : 0;
@@ -82,7 +90,8 @@ final class Host implements Closeable {
                     new RelayHost.Codes() {
                         @Override public String player() throws IOException { return invitations.code(); }
                         @Override public String admin() { return invitations.administratorCode(); }
-                    });
+                    }, OpenRadBridge.NETWORK, OpenRadBridge.PASSWORD, 25565,
+                    vipSupply == null ? () -> "" : vipSupply);
             relay.start();
         }
         Thread.startVirtualThread(this::accept);
