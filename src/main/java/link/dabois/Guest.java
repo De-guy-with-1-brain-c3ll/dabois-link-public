@@ -39,7 +39,7 @@ final class Guest {
         }
     }
 
-    private record Session(ServerSocket listener, VoiceTunnel.Local voice) {
+    private record Session(ServerSocket listener, VoiceTunnel.Local voice, Path file) {
         String address() {
             return "127.0.0.1:" + listener.getLocalPort();
         }
@@ -54,6 +54,23 @@ final class Guest {
 
     private static final Map<String, Session> sessions = new HashMap<>();
 
+    static synchronized void removeSavedServer(String address) throws IOException {
+        var iterator = sessions.values().iterator();
+        while (iterator.hasNext()) {
+            Session session = iterator.next();
+            if (!session.address().equals(address)) continue;
+            // Keep the device credential for re-pairing, but release the local port.
+            if (Files.isRegularFile(session.file)) {
+                Properties paired = Link.read(session.file);
+                paired.remove("port");
+                Link.save(session.file, paired);
+            }
+            iterator.remove();
+            session.close();
+            return;
+        }
+    }
+
     static synchronized String resume(Invite invite, Path file) throws IOException {
         Session session = sessions.get(invite.fingerprint);
         if (session != null) {
@@ -63,12 +80,13 @@ final class Guest {
             return null;
         }
         Properties paired = Link.read(file);
+        if (!paired.containsKey("port")) return null;
         String token = paired.getProperty("token");
         if (token == null || !token.matches("[a-f0-9]{64}")) {
             throw new IOException("Saved pairing is invalid. Pair with a new code.");
         }
         int port = HostSetup.port(paired.getProperty("port"));
-        session = start(invite, token, port);
+        session = start(invite, token, port, file);
         sessions.put(invite.fingerprint, session);
         return session.address();
     }
@@ -88,12 +106,15 @@ final class Guest {
 
     static synchronized String remember(Invite invite, Path file, String token) throws IOException {
         Session session = sessions.remove(invite.fingerprint);
-        int port = session != null ? session.listener.getLocalPort()
-                : Files.isRegularFile(file) ? HostSetup.port(Link.read(file).getProperty("port")) : 0;
+        int port = 0;
         if (session != null) {
+            port = session.listener.getLocalPort();
             session.close();
+        } else if (Files.isRegularFile(file)) {
+            String savedPort = Link.read(file).getProperty("port");
+            if (savedPort != null) port = HostSetup.port(savedPort);
         }
-        Session next = start(invite, token, port);
+        Session next = start(invite, token, port, file);
         Properties paired = new Properties();
         paired.setProperty("token", token);
         paired.setProperty("port", Integer.toString(next.listener.getLocalPort()));
@@ -107,7 +128,7 @@ final class Guest {
         return next.address();
     }
 
-    private static Session start(Invite invite, String token, int port) throws IOException {
+    private static Session start(Invite invite, String token, int port, Path file) throws IOException {
         ServerSocket listener = new ServerSocket();
         try {
             listener.setReuseAddress(true);
@@ -152,7 +173,7 @@ final class Guest {
                 System.err.println("DABOIS Link could not open the local voice port: " + e.getMessage());
             }
         }
-        return new Session(listener, voice);
+        return new Session(listener, voice, file);
     }
 
     static SSLSocket channel(Invite invite, int operation) throws IOException {

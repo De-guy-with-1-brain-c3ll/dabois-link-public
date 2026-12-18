@@ -237,6 +237,14 @@ public final class PairScreen extends Screen {
         return Guest.Invite.packaged();
     }
 
+    public static void removeSavedServer(String address) {
+        try {
+            Guest.removeSavedServer(address);
+        } catch (IOException e) {
+            System.err.println("DABOIS could not save server removal: " + e.getMessage());
+        }
+    }
+
     public static boolean addSavedServer(ServerList servers) {
         boolean changed = false;
         try {

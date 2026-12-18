@@ -8,6 +8,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
 import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
@@ -21,6 +22,13 @@ abstract class MultiplayerMixin extends Screen {
 
     protected MultiplayerMixin(Component title) {
         super(title);
+    }
+
+    @ModifyArg(method = "deleteCallback", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/multiplayer/ServerList;remove(Lnet/minecraft/client/multiplayer/ServerData;)V"))
+    private ServerData daboisLink$remove(ServerData server) {
+        PairScreen.removeSavedServer(server.ip);
+        return server;
     }
 
     @Inject(method = "init", at = @At("TAIL"))
