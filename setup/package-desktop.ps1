@@ -1,5 +1,4 @@
 param(
-    [Parameter(Mandatory)] [string]$ClientJar,
     [Parameter(Mandatory)] [string]$PaperJar,
     [Parameter(Mandatory)] [string]$OutputDirectory,
     [Parameter(Mandatory)] [string]$WindowsRuntime,
@@ -10,17 +9,14 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $output = (New-Item -ItemType Directory -Force $OutputDirectory).FullName
 $stage = (New-Item -ItemType Directory -Force (Join-Path $output ('stage-' + [Guid]::NewGuid().ToString('N')))).FullName
-$classes = (New-Item -ItemType Directory (Join-Path $stage 'classes')).FullName
-$payload = (New-Item -ItemType Directory (Join-Path $classes 'payload')).FullName
-Copy-Item -LiteralPath $ClientJar -Destination (Join-Path $payload 'DABOIS-Client-Setup.jar')
-Copy-Item -LiteralPath $PaperJar -Destination (Join-Path $payload 'DABOIS-Paper-Setup.jar')
-& javac --release 25 -encoding UTF-8 -d $classes (Join-Path $PSScriptRoot 'DesktopSetup.java')
-if ($LASTEXITCODE) { throw 'Could not compile the setup menu.' }
 $wizard = Join-Path $stage 'DABOIS-Setup.jar'
-& jar --create --file $wizard --main-class DesktopSetup -C $classes .
-if ($LASTEXITCODE) { throw 'Could not package the setup menu.' }
+Copy-Item -LiteralPath $PaperJar -Destination $wizard
+$bundle = [IO.Compression.ZipFile]::OpenRead($wizard)
+try {
+    if (!$bundle.GetEntry('payload/paper-only')) { throw 'Pass the server-only JAR built with -PaperOnly.' }
+} finally { $bundle.Dispose() }
 & java -jar $wizard --verify
-if ($LASTEXITCODE) { throw 'The packaged Play and Host setup apps failed verification.' }
+if ($LASTEXITCODE) { throw 'The packaged Paper server setup failed verification.' }
 
 if ('Windows' -in $Platform) {
     $win = (New-Item -ItemType Directory (Join-Path $stage 'windows')).FullName
@@ -31,7 +27,7 @@ if ('Windows' -in $Platform) {
     [IO.Compression.ZipFile]::CreateFromDirectory($win, $archive)
     $exe = Join-Path $output 'DABOIS-Setup-Windows.exe'
     $csc = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-    & $csc /nologo /target:winexe /platform:x64 "/out:$exe" "/resource:$archive,DABOIS.Payload" /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'WindowsBootstrap.cs')
+    & $csc /nologo /target:winexe /platform:x64 /define:HOST "/out:$exe" "/resource:$archive,DABOIS.Payload" /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll /reference:System.Windows.Forms.dll (Join-Path $PSScriptRoot 'WindowsBootstrap.cs')
     if ($LASTEXITCODE) { throw 'Could not build the Windows executable.' }
     Get-Item -LiteralPath $exe
 }
