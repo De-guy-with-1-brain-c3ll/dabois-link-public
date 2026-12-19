@@ -81,3 +81,21 @@ code { background: #232b40; }
 .folder-check .button { border: 0; cursor: pointer; font: inherit; font-weight: 800; }
 .folder-check .button[hidden] { display: none; }
 .folder-check .button:focus-visible { outline: 2px solid var(--lime); outline-offset: 4px; }
+
+.guide-steps {
+  max-width: none;
+  margin-top: 24px;
+}
+
+.guide-steps > li {
+  display: list-item;
+  padding: 22px 0 22px 8px;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 20px;
+}
+
+.guide-steps > li:last-child { border-bottom: 0; }
+.guide-steps p { max-width: 66ch; margin-bottom: 14px; }
+.guide-steps .screenshot { max-width: 640px; margin: 0; }
+.guide-steps .screenshot a { display: block; border-radius: 4px; }
+.guide-steps .screenshot img { background: var(--bg); }

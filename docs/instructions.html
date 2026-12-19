@@ -18,30 +18,71 @@
   <main class="shell guide">
     <section aria-labelledby="guide-title">
       <h1 id="guide-title">Setup guide</h1>
-      <p class="intro">Install the Fabric mod to join a friend, or use DABOIS Setup to host a Paper server.</p>
-    </section>
-    <section id="open-setup">
-      <h2>Download the dedicated server setup</h2>
-      <p>Choose your operating system. Each file includes Java 25. If setup shows a menu, select <b>Host a server</b>.</p>
-      <div class="links">
-        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.14/DABOIS-Setup-Windows.exe">Windows · x64 EXE</a>
-        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.14/DABOIS-Setup-Mac.command">macOS · Apple Silicon or Intel</a>
-        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.14/DABOIS-Setup-Linux.run">Linux · x64 or ARM64</a>
-      </div>
-      <ol>
-        <li><strong>Windows x64.</strong> Double-click <code>DABOIS-Setup-Windows.exe</code> in Downloads.</li>
-        <li><strong>macOS on Apple Silicon or Intel.</strong> Open <code>DABOIS-Setup-Mac.command</code>. If Finder cannot open it, use Terminal with <code>sh ~/Downloads/DABOIS-Setup-Mac.command</code>.</li>
-        <li><strong>Linux x64 or ARM64.</strong> In your desktop session, open Terminal and run <code>sh ~/Downloads/DABOIS-Setup-Linux.run</code>. To run it directly, mark the file executable in your file manager first.</li>
-      </ol>
+      <p class="intro">Choose a walkthrough to join a friend, share a single-player world, or host a dedicated Paper server.</p>
+      <nav class="links" aria-label="Guide sections"><a href="#player">Join a friend</a><a href="#world">Share a world</a><a href="#server">Host a dedicated server</a></nav>
     </section>
     <section id="player">
       <h2>Install the mod and join a friend</h2>
       <span id="manual"></span>
-      <ol>
-        <li><strong>Use Minecraft Java 26.3 with Fabric Loader 0.20.1 or later.</strong> If you only have regular Minecraft, <a href="#fabric">install Fabric first</a>.</li>
-        <li><strong>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.15/dabois-link.jar">dabois-link.jar</a>.</strong> Keep it as a JAR.</li>
-        <li><strong>Drag the JAR into <code>mods</code>.</strong> Open the <a href="#mods-folder">game folder for your Fabric profile</a>. If there is no <code>mods</code> folder, create it there. Replace any older DABOIS Link JAR in that folder.</li>
-        <li><strong>Launch the Fabric profile and pair.</strong> On first game launch the mod downloads OpenRad networking and Fabric API into <code>mods</code>; restart Minecraft once if prompted. Open <b>Multiplayer → Pair server</b>, paste the seven-character Paper code with the same uppercase and lowercase letters, and click <b>Pair</b>. Leave the invite and manual fields blank. The code carries the address and PIN, so pairing works without the DABOIS relay. Both computers still need OpenRad connectivity. Four-digit LAN codes also work. The server is saved in Multiplayer.</li>
+      <p>You need Minecraft Java Edition 26.3 and Fabric Loader 0.20.1 or later. If you already have a compatible Fabric profile, <a href="#get-mod">skip to the mod download</a>.</p>
+      <span id="fabric"></span>
+      <ol class="guide-steps">
+        <li id="fabric-download">
+          <div><h3>Download Fabric Installer</h3><p>If your launcher doesn’t already have a Minecraft Java 26.3 Fabric profile, run vanilla 26.3 once and quit. Download the <a href="https://fabricmc.net/use/installer/">official Fabric installer</a>. Select the Windows installer on Windows, or open the Universal JAR with Java on macOS or Linux. In an instance launcher, create a 26.3 instance and choose Fabric as the loader.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/fabric-download.png"><img src="screenshots/guide/fabric-download.png" width="780" height="202" loading="lazy" alt="Example screen showing Fabric installer downloads. Highlighted: Download for Windows."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="fabric-profile">
+          <div><h3>Create the Fabric profile</h3><p>In the installer’s <b>Client</b> tab, select Minecraft <b>26.3</b> and Fabric Loader <b>0.20.1 or later</b>. Enable <b>Create profile</b> and select <b>Install</b>. Reopen your launcher and select the Fabric profile for this version.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/fabric-profile.png"><img src="screenshots/guide/fabric-profile.png" width="780" height="300" loading="lazy" alt="Example screen showing Fabric Installer • Client. Highlighted: Install."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="get-mod">
+          <div><h3>Download the client mod</h3><p>Download <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/v0.8.15/dabois-link.jar">dabois-link.jar</a> and keep it in Downloads until you’re ready to move it. The server installer is a separate download.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/get-mod.png"><img src="screenshots/guide/get-mod.png" width="1050" height="650" loading="lazy" alt="DABOIS Link homepage with the Download mod JAR button."></a>
+            <figcaption>DABOIS Link homepage · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="profile-folder">
+          <div><h3>Open the game folder for your profile</h3><p>In Minecraft Launcher, go to <b>Java Edition → Installations</b> and use the folder icon on your Fabric profile. This opens its configured <b>Game Directory</b>. In Prism, Modrinth, or CurseForge, open the Fabric instance and use <b>Open Folder</b>; then look for <code>.minecraft</code> or <code>minecraft</code> if the launcher opens an outer folder. In HMCL, you can also use <b>Game Management → Mod Management → Add Mods</b> to select the downloaded JAR. See <a href="#mods-folder">default paths and the folder checker</a> for more help.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/profile-folder.png"><img src="screenshots/guide/profile-folder.png" width="780" height="251" loading="lazy" alt="Example screen showing Minecraft Launcher • Installations. Highlighted: Open folder."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="copy-mod">
+          <div><h3>Put the JAR in mods</h3><p>Create <code>mods</code> inside the game directory if it’s missing. Move <code>dabois-link.jar</code> into it and remove any older DABOIS Link JAR from the same folder. Launch your Fabric profile once the file is in place.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/copy-mod.png"><img src="screenshots/guide/copy-mod.png" width="780" height="153" loading="lazy" alt="Example screen showing Fabric profile › mods. Highlighted: dabois-link.jar."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="pair-menu">
+          <div><h3>Open Pair server</h3><p>In Minecraft, select <b>Multiplayer</b> and click <b>Pair server</b> in the upper left. If that button is missing, quit and check the active profile and its <code>mods</code> folder.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/pair-menu.png"><img src="screenshots/guide/pair-menu.png" width="780" height="202" loading="lazy" alt="Example screen showing Play Multiplayer. Highlighted: Pair server     ·     Mod updates     ·     Server admin."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="pair-code">
+          <div><h3>Enter the code from your host</h3><p>For a dedicated Paper server, paste the seven characters into <b>Pairing code</b> with the same uppercase and lowercase letters. For a LAN world, use the four-digit code. Leave the optional invite and manual fields blank for code-only pairing, then click <b>Pair</b>.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/pair-code.png"><img src="screenshots/guide/pair-code.png" width="780" height="349" loading="lazy" alt="Example screen showing Pair server. Highlighted: Pairing code (case-sensitive)."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="join">
+          <div><h3>Join from Multiplayer</h3><p>Select the new saved entry and click <b>Join Server</b>. Use the same saved entry on later visits while the host is online. If the host started a new world or replaced the server, ask for its current code.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/join.png"><img src="screenshots/guide/join.png" width="780" height="202" loading="lazy" alt="Example screen showing Play Multiplayer. Highlighted: Join Server."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
       </ol>
     </section>
     <section id="mods-folder">
@@ -63,41 +104,91 @@
         <article class="panel"><h3>Linux</h3><p>Open your file manager and enter this path in the location bar. <kbd>Ctrl</kbd> + <kbd>H</kbd> usually shows hidden folders.</p><code>~/.minecraft</code></article>
       </div>
     </section>
-    <section id="fabric">
-      <h2>Install Fabric</h2>
-      <h3>Minecraft Launcher</h3>
-      <ol>
-        <li>Launch <b>Minecraft Java 26.3</b> once, then quit the game and close the launcher.</li>
-        <li>Get the <a href="https://fabricmc.net/use/installer/">official Fabric installer</a>. On Windows, use <b>Download for Windows</b>. On macOS or Linux, download the <b>Universal JAR</b> and open it with Java. <a href="https://docs.fabricmc.net/players/installing-fabric/">Fabric’s platform instructions</a></li>
-        <li>In the <b>Client</b> tab, choose <b>Minecraft 26.3</b> and <b>Fabric Loader 0.20.1 or later</b>. Leave <b>Create profile</b> checked and select <b>Install</b>.</li>
-        <li>Reopen your launcher and choose the new <b>fabric-loader</b> profile. <a href="#mods-folder">Open its game folder</a> to add DABOIS Link.</li>
-      </ol>
-      <h3>HMCL and other instance launchers</h3>
-      <p>Use your launcher’s <b>New Instance</b> or game installation screen. Pick <b>Minecraft 26.3</b>, choose <b>Fabric</b> as the loader, and select <b>0.20.1 or later</b>. In HMCL, you can also open the instance’s <b>Game Management</b> and use its auto-install options to add Fabric. Then <a href="#mods-folder">find the mods folder for that instance</a>.</p>
-    </section>
     <section id="world">
       <h2>Host while you play</h2>
-      <ol>
-        <li><strong>Add the mod and open your world.</strong> Start the chosen Fabric 26.3 profile and load your single-player save.</li>
-        <li><strong>Open Esc → Host World.</strong> Choose an address your friends can reach. Use the local address for LAN play. Remote friends connect automatically through OpenRad.</li>
-        <li><strong>Start hosting and share the code.</strong> Send the four-digit code from <b>Copy pairing code</b>. Friends on your LAN pair with just that code. Keep the world open while friends play.</li>
-        <li><strong>Stop when you’re done.</strong> Click <b>Stop hosting</b> or leave the world. Reuse the same address and port for their saved entry on the next session.</li>
+      <p>Use this route to invite friends on your local network into a single-player world while you’re in it.</p>
+      <ol class="guide-steps">
+        <li id="world-open">
+          <div><h3>Open your single-player world</h3><p>Install the mod using the client instructions above. Open Minecraft with the Fabric profile and load the save you want to share. Press <kbd>Esc</kbd> to open the pause menu.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/world-open.png"><img src="screenshots/guide/world-open.png" width="780" height="251" loading="lazy" alt="Example screen showing Minecraft. Highlighted: Play Selected World."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="world-start">
+          <div><h3>Start hosting</h3><p>Click <b>Host World</b> in the pause menu. For LAN play, keep the detected local address and the default port <code>25576</code> unless you need a different port. Select <b>Start hosting</b>. Close an existing vanilla LAN session before hosting through DABOIS.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/world-start.png"><img src="screenshots/guide/world-start.png" width="780" height="300" loading="lazy" alt="Example screen showing Host World. Highlighted: Start hosting."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="world-share">
+          <div><h3>Copy the player code</h3><p>Select <b>Copy pairing code</b> and send it to your guests. Guests on the same LAN use <a href="#pair-code">Pair server</a>. Keep Minecraft and the world open during play. Use <b>New pairing code</b> if your guests need a fresh one.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/world-share.png"><img src="screenshots/guide/world-share.png" width="780" height="300" loading="lazy" alt="Example screen showing Host World. Highlighted: Copy pairing code."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="world-stop">
+          <div><h3>Stop hosting when you’re done</h3><p>Open <b>Host World</b> again and select <b>Stop hosting</b>, or leave the world. Reuse the same address and port the next time you host so guests can use their saved entries.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/world-stop.png"><img src="screenshots/guide/world-stop.png" width="780" height="300" loading="lazy" alt="Example screen showing Host World. Highlighted: Stop hosting."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
       </ol>
     </section>
     <section id="server">
-      <h2>Start a new Paper server</h2>
-      <ol>
-        <li><strong><a href="#open-setup">Open DABOIS Setup</a>.</strong> If you see a menu, select <b>Host a server</b>. Setup creates a new Paper server and adds the DABOIS Link plugin.</li>
-        <li><strong>Choose how friends will connect.</strong> Setup detects your local address for LAN play. No VPN client or port forwarding is needed; the bundled OpenRad server plugin handles remote players automatically.</li>
-        <li><strong>Accept the <a href="https://www.minecraft.net/eula">Minecraft EULA</a> and select Install.</strong> Setup verifies and unpacks Paper for Minecraft 26.3, then places the DABOIS plugin in the server’s <code>plugins</code> folder. If a <code>DABOIS Server</code> folder from an earlier version already exists, setup upgrades it in place and keeps worlds and settings.</li>
-        <li><strong>Start the server and invite your friends.</strong> Select <b>Start server</b> and wait for Paper to finish loading. Paper may download original Minecraft files on first start. Wait for <b>DABOIS direct player code</b> or run <code>dablink code</code> in the console. If only four digits appear, wait for OpenRad and try again. Send the seven characters privately. The PIN expires after 15 minutes. New servers have the Minecraft whitelist off by default. Keep the separate <b>Admin code</b> private and use it to pair your own client.</li>
-        <li><strong>Return to the same server later.</strong> Use the Start DABOIS script inside that server’s folder. On macOS or Linux, run <code>sh "./Start DABOIS.command"</code> or <code>sh "./Start DABOIS.sh"</code> from that folder.</li>
+      <h2>Start a dedicated Paper server</h2>
+      <p id="open-setup">Download the server-only installer for your platform. It includes Java 25, Paper, DABOIS Link, and OpenRad. Keep the server running while friends play.</p>
+      <div class="links">
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/server-setup-v1/DABOIS-Setup-Windows.exe">Windows · x64 EXE</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/server-setup-v1/DABOIS-Setup-Mac.command">macOS · Apple Silicon or Intel</a>
+        <a href="https://github.com/De-guy-with-1-brain-c3ll/dabois-link-public/releases/download/server-setup-v1/DABOIS-Setup-Linux.run">Linux · x64 or ARM64</a>
+      </div>
+      <ol class="guide-steps">
+        <li id="server-download">
+          <div><h3>Download and open DABOIS Setup</h3><p>Choose your platform above. On Windows, double-click the EXE. On macOS, open the <code>.command</code> file or run <code>sh ~/Downloads/DABOIS-Setup-Mac.command</code> from Terminal. In a Linux desktop session, run <code>sh ~/Downloads/DABOIS-Setup-Linux.run</code>. These commands assume the file is in Downloads.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/server-download.png"><img src="screenshots/guide/server-download.png" width="1050" height="300" loading="lazy" alt="Dedicated server downloads for Windows, macOS, and Linux."></a>
+            <figcaption>DABOIS Link server downloads · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="server-install">
+          <div><h3>Choose the server folder and install</h3><p>Keep the suggested <b>Server folder</b>, <b>Local address</b>, and <b>Public connection port</b> for a typical install. Point Setup at the existing DABOIS server folder if you intend to upgrade it. Read the <a href="https://www.minecraft.net/eula">Minecraft EULA</a>, check the acceptance box if you agree, then click <b>Install</b>. Fresh installations start with Minecraft’s whitelist disabled.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/server-install.png"><img src="screenshots/guide/server-install.png" width="590" height="401" loading="lazy" alt="Server setup with example folder and address, the EULA checkbox, and the Install button."></a>
+            <figcaption>Server installer with example settings · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="server-start">
+          <div><h3>Start the Paper server</h3><p>When Setup finishes, click <b>Start server</b> and leave the server window open. Wait for Paper’s <code>Done</code> message. First startup may need internet access to download Minecraft files.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/server-start.png"><img src="screenshots/guide/server-start.png" width="590" height="401" loading="lazy" alt="Server installer with the Start server button enabled."></a>
+            <figcaption>Server installer with an example completion state · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="server-code">
+          <div><h3>Share a player code</h3><p>Click <b>Player code</b> or enter <code>dablink code</code> in the console. Share the seven-character direct player code privately. If you see only four digits and players are remote, wait for OpenRad to connect and request the code again. On the same LAN, guests can pair with the four-digit code. The player PIN expires after 15 minutes. Keep the separate <b>Admin code</b> private.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/server-code.png"><img src="screenshots/guide/server-code.png" width="780" height="251" loading="lazy" alt="Example screen showing DABOIS Server • Console. Highlighted: Player code     ·     Admin code     ·     Save and stop."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
+        <li id="server-restart">
+          <div><h3>Stop cleanly and restart the same server</h3><p>Click <b>Save and stop</b> before shutting down. To bring the same world back, open the server folder and run <code>Start DABOIS.cmd</code> on Windows, <code>sh "./Start DABOIS.command"</code> on macOS, or <code>sh "./Start DABOIS.sh"</code> on Linux.</p></div>
+          <figure class="screenshot">
+            <a href="screenshots/guide/server-restart.png"><img src="screenshots/guide/server-restart.png" width="780" height="300" loading="lazy" alt="Example screen showing DABOIS Server • Server folder. Highlighted: Start DABOIS.cmd."></a>
+            <figcaption>Example screen · Select the image to enlarge</figcaption>
+          </figure>
+        </li>
       </ol>
     </section>
     <section id="help" class="panel help">
       <h2>Troubleshooting</h2>
+      <details><summary>Minecraft asks me to restart after the first launch</summary><p>Close Minecraft and reopen the same Fabric profile so it can finish loading the networking dependencies.</p></details>
       <details><summary>My friend can’t connect</summary><p>Check that the host is online and has internet access for OpenRad. On a LAN both computers must be on the same network.</p></details>
-      <details><summary>The pairing code expired</summary><p>Use <b>Copy pairing code</b> for a hosted single-player world or <b>Player code</b> in the server console. Players that already paired can use the saved entry.</p></details>
+      <details><summary>The pairing code expired</summary><p>Use <b>New pairing code</b> in a hosted world or <b>Player code</b> in the Paper server console. Players that already paired can use the saved entry.</p></details>
       <details><summary>How do I update?</summary><p>Use <b>Multiplayer → Mod updates</b> on the client or <b>Server Admin → Updates</b> for the server. Restart the affected process when prompted.</p></details>
     </section>
   </main>
