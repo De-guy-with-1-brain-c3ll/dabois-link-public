@@ -18,7 +18,7 @@ To host a single-player world or run a dedicated Paper server, follow the [setup
 
 Once OpenRad connects, run **dablink code** in the Paper console or select **Show current codes** in the admin dashboard. If only four digits appear, retry once OpenRad has assigned a 26.x.x.x address. Share the seven characters privately. They reversibly encode the address and current four-digit PIN. The client uses the default OpenRad network and virtual port 25565 and trusts the certificate on first contact. Request a fresh code after the address changes or the PIN expires.
 
-New installs disable the vanilla whitelist. DABOIS still checks new player PINs, reserves operator profiles for approval and remembers paired devices. Existing server settings are preserved.
+New Fabric and Paper servers start with `white-list=false` and `enforce-whitelist=false` in Minecraft’s `server.properties`. DABOIS still checks new player PINs, reserves operator profiles for approval and remembers paired devices. Existing server settings are preserved.
 
 ## Updates from GitHub
 
@@ -86,7 +86,7 @@ The systemd files in `deploy/` allow the dashboard to apply staged changes and r
 
 ### Setup packages
 
-Package the combined Play and Host setup with `setup/package-desktop.ps1`. Pass the client setup JAR, Paper setup JAR, a Windows x64 Java 25 runtime, and an output directory. The script verifies the two setup JARs and bundles checksum-pinned Java 25 runtimes for macOS and Linux.
+Package the server-only desktop installer with `setup/package-desktop.ps1`. Pass the Paper setup JAR built with `-PaperOnly`, a Windows x64 Java 25 runtime, and an output directory. The script verifies the server setup JAR and bundles checksum-pinned Java 25 runtimes for macOS and Linux.
 
 The **Play DABOIS** installers let players install a fresh copy of HMCL or add an isolated Fabric profile to an existing HMCL or Minecraft Launcher installation. Use the invite JAR from the host, or bundle it when packaging with `-FriendsJar`. The **Host DABOIS** installers create a fresh Fabric server, generate an invite, and open a server console with controls to show the pairing code and save and stop. Reopen this console with the **Start DABOIS** shortcut in the server folder. Hosting requires accepting the Minecraft EULA and choosing a route remote players can reach. The online installers download a verified Java runtime during setup.
 
